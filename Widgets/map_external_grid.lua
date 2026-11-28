@@ -1,3 +1,9 @@
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Widget("LuaUI/Widgets/map_external_grid.lua", gameCheck.ZK)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 --related thread: http://springrts.com/phpbb/viewtopic.php?f=13&t=26732&start=22
 function widget:GetInfo()
   return {

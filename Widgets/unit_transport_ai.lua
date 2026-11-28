@@ -1,3 +1,13 @@
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Widget(
+		"LuaUI/Widgets/unit_transport_ai.lua",
+		gameCheck.ZK,
+		"LuaRules/Configs/float_defs.lua"
+	)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 -- $Id: unit_transport_ai.lua 4460 2009-04-20 20:36:16Z licho $
 include("keysym.lua")
 

@@ -1,3 +1,19 @@
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Widget(
+		"LuaUI/Widgets/gui_contextmenu.lua",
+		gameCheck.ZK,
+		"LuaRules/Configs/dynamic_comm_defs.lua",
+		"LuaRules/Utilities/numberfunctions.lua",
+		"LuaRules/Utilities/versionCompare.lua",
+		"LuaUI/Configs/chilitip_conf.lua",
+		"LuaUI/Configs/epicmenu_conf.lua",
+		"LuaUI/Configs/icontypes.lua",
+		"gamedata/buildoptions.lua"
+	)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 function widget:GetInfo()
   return {
     name      = "Context Menu",

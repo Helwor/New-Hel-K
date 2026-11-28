@@ -1,3 +1,9 @@
+do -- Hel-K: stand down on games without the files this file needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Include("LuaUI/Utilities/engine_range_circles.lua", gameCheck.ZK)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 -- emulates engine range circles. By very_bad_soldier and versus666
 -- corrected and completed by Helwor
 local max   = math.max

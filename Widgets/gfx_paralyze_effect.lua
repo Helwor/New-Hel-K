@@ -1,3 +1,13 @@
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Widget(
+		"LuaUI/Widgets/gfx_paralyze_effect.lua",
+		gameCheck.ZK,
+		"LuaUI/Widgets/Include/instancevboidtable.lua"
+	)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 local widget = widget ---@type Widget
 
 function widget:GetInfo()

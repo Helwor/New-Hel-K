@@ -1,3 +1,9 @@
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Widget("LuaUI/Widgets/unit_show_selected_range.lua", gameCheck.ZK)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 -- mod version externalize the function to  draw units range WG.DrawUnitTypeRanges
 -- if not Game.modName:find('^Zero-K') then
 -- 	-- Echo(" is ", (VFS.LoadFile(LUAUI_DIRNAME .. 'Widgets/unit_show_selected_range.lua', VFS.ZIP) or ''):sub(1, 100))

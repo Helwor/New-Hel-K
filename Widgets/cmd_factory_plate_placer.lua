@@ -1,3 +1,15 @@
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Widget(
+		"LuaUI/Widgets/cmd_factory_plate_placer.lua",
+		gameCheck.ZK,
+		"LuaRules/Gadgets/Include/IterableMap.lua",
+		"LuaRules/Utilities/glVolumes.lua",
+		"gamedata/unitdefs_pre.lua"
+	)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 -- can use modified unit_initial_queue.lua to be used in pregame

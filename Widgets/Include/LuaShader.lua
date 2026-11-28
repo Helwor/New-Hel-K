@@ -1,3 +1,9 @@
+do -- Hel-K: stand down on games without the files this file needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Include("LuaUI/Widgets/Include/LuaShader.lua", gameCheck.ZK)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 local UNIFORM_TYPE_MIXED        = 0 -- includes arrays; float or int
 local UNIFORM_TYPE_INT          = 1 -- includes arrays
 local UNIFORM_TYPE_FLOAT        = 2 -- includes arrays

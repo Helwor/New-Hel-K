@@ -1,3 +1,9 @@
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck and gameCheck.Widget("LuaUI/Widgets/gui_jumpjets.lua", gameCheck.ZK)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 -- $Id: gui_jumpjets.lua 4207 2009-03-29 01:08:09Z quantum $
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
