@@ -1,6 +1,6 @@
 do -- Hel-K: stand down on games without the files this widget needs
 	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
-	local skip = gameCheck.Widget(
+	local skip = gameCheck and gameCheck.Widget(
 		"LuaUI/Widgets/persistent_build_height2.lua",
 		gameCheck.ZK,
 		"LuaRules/Configs/customcmds.lua",
