@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Guard Remove",
-		desc      = "Removes non-terminating orders when they seem to have been used accidentally.",
+		desc      = "Hel-K: Removes non-terminating orders when they seem to have been used accidentally.",
 		author    = "Google Frog",
 		date      = "13 July 2017",
 		license   = "GNU GPL, v2 or later",

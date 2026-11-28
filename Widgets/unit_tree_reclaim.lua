@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name = "Area-reclaim trees",
-		desc = "Area-reclaim will also eat trees if the order is centered on a tree",
+		desc = "Hel-K: Area-reclaim will also eat trees if the order is centered on a tree",
 		layer = -1337, -- before insert
 		enabled = true,
 	}

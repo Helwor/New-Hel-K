@@ -3,7 +3,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Building Starter",
-		desc      = "v2 Hold Q to queue a building to be started and not continued.",
+		desc      = "Hel-K: v2 Hold Q to queue a building to be started and not continued.",
 		author    = "Google Frog",
 		date      = "Dec 13, 2008",
 		license   = "GNU GPL, v2 or later",

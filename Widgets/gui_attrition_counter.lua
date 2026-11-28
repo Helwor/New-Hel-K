@@ -2,7 +2,7 @@ local version = 2.131
 function widget:GetInfo()
 	return {
 		name      = "Attrition Counter",
-		desc      = "Shows a counter that keeps track of player/team kills/losses",
+		desc      = "Hel-K: Shows a counter that keeps track of player/team kills/losses",
 		author    = "Anarchid, Klon",
 		date      = "Dec 2012, Aug 2015",
 		license   = "GPL",

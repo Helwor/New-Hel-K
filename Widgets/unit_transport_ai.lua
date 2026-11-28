@@ -4,7 +4,7 @@ include("keysym.lua")
 function widget:GetInfo()
 	return {
 		name    = "Transport AI",
-		desc    = "Automatically transports units going to factory waypoint.\n" ..
+		desc    = "Hel-K: Automatically transports units going to factory waypoint.\n" ..
 		          "Adds embark=call for transport and disembark=unload from transport command",
 		author  = "Licho, xponen, GoogleFrog",
 		date    = "1.11.2007, 9.7.2014",

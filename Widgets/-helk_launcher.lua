@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name    = "Hel-K Launcher",
-        desc    = "Inject Hel-K system before other widgets load, file name must start with -",
+        desc    = "Hel-K: Inject Hel-K system before other widgets load, file name must start with -",
         author  = "Helwor",
         date    = "2026",
         license = "GNU GPL v2 or later",

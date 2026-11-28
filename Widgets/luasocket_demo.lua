@@ -3,7 +3,7 @@
 function widget:GetInfo()
 return {
 	name    = "_Lua Socket Demo",
-	desc    = "Demonstrate how server/client can interact with lua socket",
+	desc    = "Hel-K: Demonstrate how server/client can interact with lua socket",
 	author  = "abma total rewrite Helwor",
 	date    = "June 2024",
 	license = "GNU GPL, v2 or later",

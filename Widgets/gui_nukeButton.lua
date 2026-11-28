@@ -3,7 +3,7 @@ local versionNumber = "1.3.4"
 function widget:GetInfo()
 	return {
 		name      = "Nuke Button Zero-K",
-		desc      = "[v" .. string.format("%s", versionNumber ) .. "] Displays Nuke Button",
+		desc      = "Hel-K: [v" .. string.format("%s", versionNumber ) .. "] Displays Nuke Button",
 		author    = "very_bad_soldier / versus666",
 		date      = "July 19, 2009 / September 08, 2010",
 		license   = "GNU GPL v2",

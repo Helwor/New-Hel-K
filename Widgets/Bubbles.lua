@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = "Bubbles",
-        desc      = "Draw fancy Bubble around units",
+        desc      = "Hel-K: Draw fancy Bubble around units",
         author    = "Helwor",
         version   = "v1",
         date      = "June 2024",

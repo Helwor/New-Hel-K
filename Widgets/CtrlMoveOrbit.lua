@@ -5,7 +5,7 @@ function widget:GetInfo()
     return {
         name      = 'Ctrl Move Orbit (experimental)',
         author    = 'Helwor',
-        desc      = '[EXPERIMENTAL] Use the orbital guard as move command in formation',
+        desc      = 'Hel-K: [EXPERIMENTAL] Use the orbital guard as move command in formation',
         date      = 'Dec 2023',
         license   = 'GNU GPL, v2 or later',
         layer     = -99,

@@ -4,7 +4,7 @@
 function widget:GetInfo()
   return {
 	name      = "Transport Load Double Tap",
-	desc      = "Matches selected transports and units when load is double pressed.",
+	desc      = "Hel-K: Matches selected transports and units when load is double pressed.",
 	author    = "GoogleFrog, rewrite and improved by Helwor",
 	date      = "8 May 2015",
 	license   = "GNU GPL, v2 or later",

@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name = "Stop Reclaim",
-		desc = "Reclaim the build you've just started if pressed STOP",
+		desc = "Hel-K: Reclaim the build you've just started if pressed STOP",
 		author = "Helwor",
 		date = "Sept 2023",
 		license = "GNU GPL, v2 or later",

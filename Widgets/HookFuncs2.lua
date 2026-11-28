@@ -2,7 +2,7 @@
 function widget:GetInfo()
 		return {
 		name      = 'HookFuncs2',
-		desc      = "Deep Widget functions benchmark",
+		desc      = "Hel-K: Deep Widget functions benchmark",
 		author    = "Helwor",
 		date      = "Jan 2024",
 		license   = "GNU GPL, v2 or later",

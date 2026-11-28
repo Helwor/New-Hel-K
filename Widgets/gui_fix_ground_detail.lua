@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = "Fix Ground Detail Update",
-        desc      = 'Force update ground detail (tesselation) on zoom change, level of detail stay too high after zooming in then out',
+        desc      = 'Hel-K: Force update ground detail (tesselation) on zoom change, level of detail stay too high after zooming in then out',
         author    = "Helwor",
         date      = "Oct 2025 port from 2023's widget",
         license   = "GNU GPL, v2 or later",

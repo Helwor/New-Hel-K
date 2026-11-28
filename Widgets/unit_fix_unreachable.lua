@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Fix Unreachable Target",
-	desc      = "Make cons abandon unreachable reclaim or repair targets",
+	desc      = "Hel-K: Make cons abandon unreachable reclaim or repair targets",
 	author    = "Helwor",
 	date      = "Aug 2026",
 	license   = "GNU GPL, v2 or later",

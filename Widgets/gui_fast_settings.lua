@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Fast Settings",
-		desc      = "Add handy graphic settings in Option Menu",
+		desc      = "Hel-K: Add handy graphic settings in Option Menu",
 		author    = "Helwor",
 		date      = "Jan 2023",
 		license   = "GNU GPL, v2 or later",

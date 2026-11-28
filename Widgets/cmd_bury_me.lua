@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Bury Me",
-	desc      = "Bury/Unbury selected Con/Commander with Alt + D (default) or command /buryme",
+	desc      = "Hel-K: Bury/Unbury selected Con/Commander with Alt + D (default) or command /buryme",
 	author    = "Helwor",
 	date      = "Mai 2026",
 	license   = "GNU GPL, v2 or later",

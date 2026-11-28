@@ -3,7 +3,7 @@
 function widget:GetInfo()
   return {
     name      = "Shared Functions",
-    desc      = "Declares global functions or constants",
+    desc      = "Hel-K: Declares global functions or constants",
     author    = "Licho",
     date      = "6.9.2010",
     license   = "GNU GPL, v2 or later",

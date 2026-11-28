@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Queue Targets",
-		desc      = "[EXPERIMENTAL]\n Queue targets by inserting a Set Target order followed by a Death Wait order",
+		desc      = "Hel-K: [EXPERIMENTAL]\n Queue targets by inserting a Set Target order followed by a Death Wait order",
 		author    = "Helwor",
 		date      = "Dec 2023",
 		license   = "GNU GPL, v2 or later",

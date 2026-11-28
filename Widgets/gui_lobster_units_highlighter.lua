@@ -5,7 +5,7 @@ local versionNumber = "v1.0"
 function widget:GetInfo()
 	return {
 		name      = "Lobster units highlighter v2",
-		desc      = versionNumber .. " Highlights units that will be lobbed by a lobster's dgun command.",
+		desc      = "Hel-K: " .. versionNumber .. " Highlights units that will be lobbed by a lobster's dgun command.",
 		author    = "dyth68",
 		date      = "25 November 2023",
 		license   = "PD",

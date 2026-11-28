@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Widget Profiler New 2",
-		desc      = "",
+		desc      = "Hel-K: ",
 		author    = "jK, Bluestone, rewrite, improved, and optimized Helwor",
 		version   = "2.0",
 		date      = "2007+",

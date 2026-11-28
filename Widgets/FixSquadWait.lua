@@ -1,7 +1,7 @@
 function widget:GetInfo()
   return {
 	name      = "Fix Squad Wait",
-	desc      = "Transform the Cmd Gather Wait into Squad Wait if factory is selected,"
+	desc      = "Hel-K: Transform the Cmd Gather Wait into Squad Wait if factory is selected,"
 				.."\nAdd a shift order to the Squad Wait Command as it doesnt make sense to use it without shift.",
 	author    = "Helwor",
 	date      = "August 2023",

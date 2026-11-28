@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name = "Lobster Launch Fix",
-		desc = "Remove usual moving orders of the manually lobbed units",
+		desc = "Hel-K: Remove usual moving orders of the manually lobbed units",
         author = "Helwor",
 		date = "Oct 2023", --16 October 2013
 		license = "GNU GPL, v2 or v3",

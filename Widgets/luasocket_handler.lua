@@ -3,7 +3,7 @@
 function widget:GetInfo()
 return {
 	name    = "_Lua Socket Connection Handler",
-	desc    = "create global socket handler",
+	desc    = "Hel-K: create global socket handler",
 	author  = "Helwor",
 	date    = "June 2024",
 	license = "GNU GPL, v2 or later",

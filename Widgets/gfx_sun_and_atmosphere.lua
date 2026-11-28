@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Sun and Atmosphere Handler",
-		desc      = "Overrides sun and atmosphere for maps with poor settings",
+		desc      = "Hel-K: Overrides sun and atmosphere for maps with poor settings",
 		author    = "GoogleFrog",
 		date      = "June 8, 2016",
 		license   = "GNU GPL, v2 or later",

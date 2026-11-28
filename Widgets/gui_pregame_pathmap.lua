@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Pregame Path Map",
-		desc      = "Show path heat map at pregame (or any time) for different unit type",
+		desc      = "Hel-K: Show path heat map at pregame (or any time) for different unit type",
 		author    = "Helwor",
 		date      = "Mar 2026",
 		license   = "GNU GPL, v2 or later",

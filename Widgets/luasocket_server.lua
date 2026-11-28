@@ -3,7 +3,7 @@
 function widget:GetInfo()
 return {
 	name    = "_Lua Socket Server",
-	desc    = "Lua socket server side",
+	desc    = "Hel-K: Lua socket server side",
 	author  = "abma",
 	date    = "June 2024",
 	license = "GNU GPL, v2 or later",

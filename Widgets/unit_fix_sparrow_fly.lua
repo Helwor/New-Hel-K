@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Fix Sparrow Fly",
-		desc      = "Force sparrows to fly when built",
+		desc      = "Hel-K: Force sparrows to fly when built",
 		author    = "Helwor",
 		date      = "Apr 2026",
 		license   = "GNU GPL, v2 or later",

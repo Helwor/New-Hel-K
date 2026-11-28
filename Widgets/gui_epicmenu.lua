@@ -78,7 +78,7 @@ Fix:
 function widget:GetInfo()
 	return {
 		name      = "EPIC Menu",
-		desc      = "v1.439 Extremely Powerful Ingame Chili Menu.", -- I would say even EPIC !
+		desc      = "Hel-K: v1.439 Extremely Powerful Ingame Chili Menu.", -- I would say even EPIC !
 		author    = "CarRepairer, improved, rewrote and fixed Helwor",
 		date      = "2009-06-02", --2014-05-3
 		license   = "GNU GPL, v2 or later",

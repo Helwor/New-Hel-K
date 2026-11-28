@@ -2,7 +2,7 @@
 function widget:GetInfo()
   return {
     name      = "External VR Grid",
-    desc      = "VR grid around map",
+    desc      = "Hel-K: VR grid around map",
     author    = "knorke, tweaked by KR",
     date      = "Sep 2011",
     license   = "PD",

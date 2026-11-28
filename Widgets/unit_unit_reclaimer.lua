@@ -1,6 +1,6 @@
 function widget:GetInfo() return {
 	name    = "Specific Unit Reclaimer",
-	desc    = "Reclaims targeted unit types in an area",
+	desc    = "Hel-K: Reclaims targeted unit types in an area",
 	author  = "Google Frog",
 	date    = "May 12, 2008",
 	license = "GNU GPL, v2 or later",

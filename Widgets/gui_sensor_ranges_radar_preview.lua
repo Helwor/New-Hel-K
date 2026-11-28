@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name = "Sensor Ranges Radar Preview 3",
-		desc = "Raytraced Radar Range Coverage on building Radar (GL4)",
+		desc = "Hel-K: Raytraced Radar Range Coverage on building Radar (GL4)",
 		author = "Beherith, rewrite fix and improvement Helwor",
 		date = "2021.07.12",
 		license = "Lua: GPLv2, GLSL: see shader files",

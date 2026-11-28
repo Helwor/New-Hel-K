@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Zenith Handler",
-	desc      = "Add UI Button to select and show meteors of your Zeniths",
+	desc      = "Hel-K: Add UI Button to select and show meteors of your Zeniths",
 	author    = "Helwor",
 	date      = "Nov 2026",
 	license   = "GNU GPL, v2 or later",

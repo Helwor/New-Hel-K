@@ -6,7 +6,7 @@ local ver = 2.0
 function widget:GetInfo()
 	return {
 		name      = "Infos On Icons",
-		desc      = "Draw some valuables info on top of icon when zoomed out, ver " .. ver,
+		desc      = "Hel-K: Draw some valuables info on top of icon when zoomed out, ver " .. ver,
 		author    = "Helwor",
 		date      = "Jan 2023",
 		license   = "GNU GPL, v2",

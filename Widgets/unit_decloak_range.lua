@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Decloak Range",
-		desc      = "Display decloak range around cloaked units. v2",
+		desc      = "Hel-K: Display decloak range around cloaked units. v2",
 		author    = "banana_Ai, dahn, GoogleFrog (rewrite), ashdnazg (effectively), Helwor (implement sphere and rewrite/optimization)",
 		date      = "15 Jul 2016",
 		license   = "GNU GPL v2",

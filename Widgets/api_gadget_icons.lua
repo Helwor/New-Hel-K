@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Gadget Icons",
-		desc      = "Shows icons from gadgets that cannot access the widget stuff by themselves.",
+		desc      = "Hel-K: Shows icons from gadgets that cannot access the widget stuff by themselves.",
 		author    = "CarRepairer and GoogleFrog",
 		date      = "2012-01-28",
 		license   = "GNU GPL, v2 or later",

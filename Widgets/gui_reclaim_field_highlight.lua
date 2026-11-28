@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Reclaim Field Highlight",
-		desc      = "Highlights clusters of reclaimable material",
+		desc      = "Hel-K: Highlights clusters of reclaimable material",
 		author    = "ivand, refactored by esainane, rewrote Helwor",
 		date      = "2020",
 		license   = "public",

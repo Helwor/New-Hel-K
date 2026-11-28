@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Draw Marker From Image",
-		desc      = "Place marker drawn from images, put images png/jpg/tif in the LuaUI/Widgets/Drawings dir, they get updated live during widget run"
+		desc      = "Hel-K: Place marker drawn from images, put images png/jpg/tif in the LuaUI/Widgets/Drawings dir, they get updated live during widget run"
 					.."\nUse shift to place multiple, right click to cancel."
 					.."\nRight click on marker object to customize each one of them"
 					.."\nClick on map and drag: left to mirror horizontally, down to mirror vertically."

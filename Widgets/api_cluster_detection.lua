@@ -3,7 +3,7 @@
 function widget:GetInfo()
   return {
     name      = "Cluster Detection",
-    desc      = "Unit cluster detection API",
+    desc      = "Hel-K: Unit cluster detection API",
     author    = "msafwan",
     date      = "2011.10.22",
     license   = "GNU GPL, v2 or later",

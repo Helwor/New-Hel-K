@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Ghost Site3",
-		desc      = "Display ghosted buildings and enemy left out from Los for a brief moment"
+		desc      = "Hel-K: Display ghosted buildings and enemy left out from Los for a brief moment"
 					.. "[LIMITATION AS SPECTATOR]:There is currently no way to know for sure the discovered buildings of an ally team from engine,"
 					.. " therefore they are discovered from widget side and might be inaccurate if the targetted wasnt watched all along.",
 		author    = "Helwor",

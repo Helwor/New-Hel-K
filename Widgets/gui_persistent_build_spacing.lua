@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = "Persistent Build Spacing",
-        desc      = "-Maintains build spacing between matches"..
+        desc      = "Hel-K: -Maintains build spacing between matches"..
                 "\n-Add Mousewheel+Shift to control it"..
                 "\n-Add previsualization of future placements",
         author    = "Helwor",

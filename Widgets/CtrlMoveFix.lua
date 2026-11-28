@@ -2,7 +2,7 @@ local ver = 0.1
 function widget:GetInfo()
 	return {
 		name      = "Ctrl Move Fix (experimental)",
-		desc      = "[NOT WORKING REALLY] Adjust group speed continuously according to their 2D speed (speed change when climbing/ going down hill)",
+		desc      = "Hel-K: [NOT WORKING REALLY] Adjust group speed continuously according to their 2D speed (speed change when climbing/ going down hill)",
 		author    = "Helwor",
 		version   = ver,
 		date      = "June 2023",

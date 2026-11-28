@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name	  = "UnitBar",
-		desc	  = "Shows currently owned units",
+		desc	  = "Hel-K: Shows currently owned units",
 		author	= "PetTurtle",
 		date	  = "2020",
 		layer	 = 0,

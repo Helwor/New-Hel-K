@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "FixExcludePad",
-		desc      = "Causes only one exclude pad order to be issued in a selection of multiple aircraft. Sending an even number causes the command to do nothing, but sending more than one is redundant.",
+		desc      = "Hel-K: Causes only one exclude pad order to be issued in a selection of multiple aircraft. Sending an even number causes the command to do nothing, but sending more than one is redundant.",
 		author    = "Helwor",
 		date      = "Dec 2023",
 		license   = "PD",

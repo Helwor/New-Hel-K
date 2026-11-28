@@ -3,7 +3,7 @@
 function widget:GetInfo()
     return {
         name      = "Time Out API",
-        desc      = "A simple handler to execute func on delay and/or for a defined time",
+        desc      = "Hel-K: A simple handler to execute func on delay and/or for a defined time",
         author    = "Helwor",
         date      = "April 2023",
         license   = "GNU GPL, v2",

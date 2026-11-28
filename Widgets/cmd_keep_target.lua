@@ -8,7 +8,7 @@ remaining issues:
 function widget:GetInfo()
   return {
     name      = "Keep Target",
-    desc      = "Simple and slowest usage of target on the move",
+    desc      = "Hel-K: Simple and slowest usage of target on the move",
     author    = "Google Frog, Klon",
     date      = "29 Sep 2011",
     license   = "GNU GPL, v2 or later",

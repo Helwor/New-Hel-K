@@ -4,7 +4,7 @@ local version = '1.0'
 function widget:GetInfo()
 	return {
 		name      = 'EzSelector ' .. version,
-		desc      = 'A new and very sophisticated system of selection',
+		desc      = 'Hel-K: A new and very sophisticated system of selection',
 		author    = 'Helwor',
 		date      = 'August, 2020',
     	license   = 'GNU GPL, v2 or later',

@@ -1,7 +1,7 @@
 function widget:GetInfo()
   return {
 	name      = "Outscreen Danger",
-	desc      = "Warn when an enemy enter LoS while you're looking away",
+	desc      = "Hel-K: Warn when an enemy enter LoS while you're looking away",
 	author    = "Helwor",
 	date      = "Dec 2024",
 	license   = "GNU LGPL, v2 or later",

@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "AutoRetreat Type",
-		desc      = "Switch Auto Retreat State for current selected unit type and those to be produced later",
+		desc      = "Hel-K: Switch Auto Retreat State for current selected unit type and those to be produced later",
 		author    = "Helwor",
 		date      = "Dec 2023",
 		license   = "GNU GPL, v2 or later",

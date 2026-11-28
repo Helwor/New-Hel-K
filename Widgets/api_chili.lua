@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name        = "Chili Framework",
-		desc        = "Hot GUI Framework",
+		desc        = "Hel-K: Hot GUI Framework",
 		author      = "jK",
 		date        = "WIP",
 		license     = "GPLv2",

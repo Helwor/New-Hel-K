@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = "Fix Area Metal Reclaim (EXP)",
-        desc      = "Order to reclaim remaining metal feature before/after an incomplete Area reclaim\nThat fix is not and cannot be perfect, it would take too much resource",
+        desc      = "Hel-K: Order to reclaim remaining metal feature before/after an incomplete Area reclaim\nThat fix is not and cannot be perfect, it would take too much resource",
         -- some maps, like Mechadansonian and Mecharavaged contains features that has metal 
         -- but doesn't have the definition prop .autoreclaim which render them unable to be reclaimable
         -- when user ordered a metal-only area reclaim
