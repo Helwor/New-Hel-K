@@ -1,4 +1,13 @@
-do local skip = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST).Widget("LuaUI/Widgets/unit_initial_queue.lua", getfenv(), "LuaUI/cawidgets.lua", "LuaRules/Configs/customcmds.h.lua", "gamedata/buildoptions.lua") if skip then return unpack(skip, 1, skip.n) end end -- Hel-K game check
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck.Widget(
+		"LuaUI/Widgets/unit_initial_queue.lua",
+		gameCheck.ZK,
+		"gamedata/buildoptions.lua"
+	)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 local version = "v1.544"
 function widget:GetInfo()
 	return {

@@ -1,4 +1,14 @@
-do local skip = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST).Widget("LuaUI/Widgets/gui_epicmenu.lua", getfenv(), "LuaUI/cawidgets.lua", "LuaRules/Configs/customcmds.h.lua", "LuaUI/Headers/languages.lua", "LuaUI/file_backups.lua") if skip then return unpack(skip, 1, skip.n) end end -- Hel-K game check
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck.Widget(
+		"LuaUI/Widgets/gui_epicmenu.lua",
+		gameCheck.ZK,
+		"LuaUI/Headers/languages.lua",
+		"LuaUI/file_backups.lua"
+	)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 -- can use chili_addon.lua
 
 --[[ Helwor addings: 

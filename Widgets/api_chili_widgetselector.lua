@@ -1,4 +1,9 @@
-do local skip = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST).Widget("LuaUI/Widgets/api_chili_widgetselector.lua", getfenv(), "LuaUI/cawidgets.lua", "LuaRules/Configs/customcmds.h.lua") if skip then return unpack(skip, 1, skip.n) end end -- Hel-K game check
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck.Widget("LuaUI/Widgets/api_chili_widgetselector.lua", gameCheck.ZK)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 function widget:GetInfo()
 	return {
 	name      = "Chili Widget Selector", --needs epic menu to dynamically update widget checkbox colors.

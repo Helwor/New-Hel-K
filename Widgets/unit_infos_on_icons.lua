@@ -1,4 +1,9 @@
-do local skip = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST).Widget("LuaUI/Widgets/unit_infos_on_icons.lua", getfenv(), "LuaUI/cawidgets.lua", "LuaRules/Configs/customcmds.h.lua") if skip then return unpack(skip, 1, skip.n) end end -- Hel-K game check
+do -- Hel-K: stand down on games without the files this widget needs
+	local gameCheck = VFS.Include("LuaUI/Widgets/Include/helk_core/game_check.lua", nil, VFS.RAW_FIRST)
+	local skip = gameCheck.Widget("LuaUI/Widgets/unit_infos_on_icons.lua", gameCheck.ZK)
+	if skip then return unpack(skip, 1, skip.n) end
+end
+
 local ver = 2.0
 -- require api_has_view_changed.lua
 -- require lib_funcs
