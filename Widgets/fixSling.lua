@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "FixSling",
-		desc      = "Remove Bad target for Slings",
+		desc      = "Hel-K: Remove Bad target for Slings",
 		author    = "Helwor",
 		date      = "Oct 2023",
 		license   = "GNU GPL, v2 or v3",

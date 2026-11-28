@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = "_Lua Socket Demo Simple",
-        desc      = "",
+        desc      = "Hel-K: ",
         author    = "Helwor",
         date      = "June 2024",
         license   = "GNU GPL, v2 or later",

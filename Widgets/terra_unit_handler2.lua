@@ -3,7 +3,7 @@
 function widget:GetInfo()
     return {
         name      = "Terra Unit Handler 2",
-        desc      = "auto destroy any abandonned terra unit",
+        desc      = "Hel-K: auto destroy any abandonned terra unit",
         author    = "Helwor",
         version   = "v1",
         date      = "Jan, 2021",

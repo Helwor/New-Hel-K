@@ -6,7 +6,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Chili Gesture Menu",
-		desc      = "Hold right mouse + move or press B to use",
+		desc      = "Hel-K: Hold right mouse + move or press B to use",
 		author    = "Licho",
 		date      = "2009-not as hot as before",
 		license   = "GNU GPL, v2 or later",

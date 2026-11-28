@@ -23,7 +23,7 @@ local widgetDesc = table.concat({
 function widget:GetInfo()
 	return {
 		name      = "Map Shading Hax",
-		desc      = '\255\255\255\0'..'Tweak Map Shadings and Ground Texture\n' .. widgetDesc,
+		desc      = '\255\255\255\0Hel-K: '..'Tweak Map Shadings and Ground Texture\n' .. widgetDesc,
 		author    = "Helwor",
 		date      = "Apr 2026",
 		license   = "GNU GPL, v2 or later",

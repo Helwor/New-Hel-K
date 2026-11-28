@@ -5,7 +5,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Draw Placement",
-		desc      = "Place builds following cursor, respecting radius for eBuilds and much more",
+		desc      = "Hel-K: Place builds following cursor, respecting radius for eBuilds and much more",
 		author    = "Helwor",
 		version   = "v1",
 		date      = "30th May, 2020",

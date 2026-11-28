@@ -3,7 +3,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Persistent Build Height 2",
-		desc      = "Advanced Teraform Build UI, work in tandem with draw_placement.lua",
+		desc      = "Hel-K: Advanced Teraform Build UI, work in tandem with draw_placement.lua",
 		author    = "Helwor",
 		version   = "v1",
 		date      = "7th June, 2016",

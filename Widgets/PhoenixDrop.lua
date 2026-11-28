@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Phoenix Drop",
-	desc      = "Simulates DGUN/Drop behaviour like it would with a Thunderbird\n(EXPERIMENTAL working using D key)",
+	desc      = "Hel-K: Simulates DGUN/Drop behaviour like it would with a Thunderbird\n(EXPERIMENTAL working using D key)",
 	author    = "Helwor",
 	date      = "May 2024",
 	license   = "GNU GPL, v2 or later",

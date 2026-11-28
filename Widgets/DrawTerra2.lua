@@ -3,7 +3,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Draw Terra2",
-		desc      = "Terraformation under build previsualization",
+		desc      = "Hel-K: Terraformation under build previsualization",
 		author    = "Helwor",
 		version   = "v1",
 		date      = "2019",

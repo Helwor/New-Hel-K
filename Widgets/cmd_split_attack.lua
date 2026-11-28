@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Split Attack",
-	desc      = "Hold ALT while attacking with another single target will split your attackers among their targets and the one to come",
+	desc      = "Hel-K: Hold ALT while attacking with another single target will split your attackers among their targets and the one to come",
 	author    = "Helwor",
 	date      = "2 Sept 2022",
 	license   = "GNU GPL, v2 or later",

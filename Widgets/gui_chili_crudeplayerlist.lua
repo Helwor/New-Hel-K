@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Chili Crude Player List",
-		desc      = "An inexpensive playerlist.",
+		desc      = "Hel-K: An inexpensive playerlist.",
 		author    = "GoogleFrog",
 		date      = "8 November 2019",
 		license   = "GNU GPL, v2 or later",

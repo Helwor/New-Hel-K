@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Auto Exclude Ally Pads",
-		desc      = "Self explanatory",
+		desc      = "Hel-K: Self explanatory",
 		author    = "Helwor",
 		date      = "August 2024",
 		license   = "GNU GPL, v2 or later",

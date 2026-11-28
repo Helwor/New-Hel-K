@@ -9,7 +9,7 @@ function widget:GetInfo()
   return {
     name      = "Map Edge Barrier",
     version   = "v0.22",
-    desc      = "Draws a vertical grid along map edge",
+    desc      = "Hel-K: Draws a vertical grid along map edge",
     author    = "Pako",
     date      = "2012.02.19 - 2012.02.21", --YYYY.MM.DD, created - updated
     license   = "GPL",

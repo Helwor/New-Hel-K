@@ -2,7 +2,7 @@
 function widget:GetInfo()
     return {
         name      = "FixAlreadyBuiltInQueue",
-        desc      = "Remove from queue build that are already finished",
+        desc      = "Hel-K: Remove from queue build that are already finished",
         author    = "Helwor",
         date      = "Oct 2023",
         license   = "GNU GPL, v2 or v3",

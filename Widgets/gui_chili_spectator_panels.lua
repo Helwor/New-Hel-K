@@ -4,7 +4,7 @@
 function widget:GetInfo()
   return {
     name      = "Chili Spectator Panels",
-    desc      = "Manages UI panels for displaying team information while spectating.",
+    desc      = "Hel-K: Manages UI panels for displaying team information while spectating.",
     author    = "GoogleFrog",
     date      = "5 August 2015",
     license   = "GNU GPL, v2 or later",

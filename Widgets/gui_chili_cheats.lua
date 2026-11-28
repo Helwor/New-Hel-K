@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Cheat Sheet",
-		desc      = "Handy hax menu.",
+		desc      = "Hel-K: Handy hax menu.",
 		author    = "GoogleFrog, Sprung",
 		date      = "2017-10-10",
 		license   = "GNU GPL, v2 or later",

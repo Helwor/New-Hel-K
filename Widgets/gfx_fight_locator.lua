@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name = "Fight Locator",
-		desc = "Show where fight occur when user is zoomed out",
+		desc = "Hel-K: Show where fight occur when user is zoomed out",
 		author = "Helwor",
 		date = "July 2026",
 		license = "GNU GPL, v2 or later",

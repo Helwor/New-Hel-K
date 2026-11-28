@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name		= "Newton Firezone",
-		desc 		= "Adds the Firezone command for Newtons. Allies in an area are targeted.",
+		desc 		= "Hel-K: Adds the Firezone command for Newtons. Allies in an area are targeted.",
 		author		= "wolas, xponen, Google Frog", --xponen (add crash location estimator)
 		date		= "2013",
 		license		= "GNU GPL, v2 or later",

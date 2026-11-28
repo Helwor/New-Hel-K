@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name = "Strider Hub Alt",
-		desc = "Implement a one time build for strider hub on repeat using Alt",
+		desc = "Hel-K: Implement a one time build for strider hub on repeat using Alt",
         author = "Helwor",
 		date = "Sept 2023",
 		license = "GNU GPL, v2",

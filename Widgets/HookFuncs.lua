@@ -5,7 +5,7 @@
 function widget:GetInfo()
     return {
         name      = "HookFuncs",
-        desc      = "Widget functions benchmark",
+        desc      = "Hel-K: Widget functions benchmark",
         author    = "Helwor",
         date      = "April 2023",
         license   = "GNU GPL, v2",

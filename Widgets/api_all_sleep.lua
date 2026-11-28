@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "API AllSleep",
-		desc      = "Put all widgets to sleep on widget init, wake all on widgets shutdown",
+		desc      = "Hel-K: Put all widgets to sleep on widget init, wake all on widgets shutdown",
 		author    = "Helwor",
 		date      = "May 2023",
 		license   = "GNU GPL v2",

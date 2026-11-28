@@ -5,7 +5,7 @@ local version = "v1.003"
 function widget:GetInfo()
   return {
     name      = "Showeco and Grid Drawer",
-    desc      = "Register an action called Showeco & draw overdrive overlay.", --"acts like F4",
+    desc      = "Hel-K: Register an action called Showeco & draw overdrive overlay.", --"acts like F4",
     author    = "xponen, ashdnazg",
     date      = "July 19 2013",
     license   = "GNU GPL, v2 or later",

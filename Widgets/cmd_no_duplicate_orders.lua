@@ -15,7 +15,7 @@
 function widget:GetInfo()
 	return {
 		name      = "NoDuplicateOrders",
-		desc      = "Blocks duplicate Attack and Repair/Build orders 1.1",
+		desc      = "Hel-K: Blocks duplicate Attack and Repair/Build orders 1.1",
 		author    = "TheFatController",
 		date      = "16 April, 2008",
 		license   = "GNU GPL, v2 or later",

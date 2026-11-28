@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = "Force Hardware Cursor",
-        desc      = "",
+        desc      = "Hel-K: ",
         author    = "Helwor",
         date      = "Dec 2025",
         license   = "Free domain",

@@ -2,7 +2,7 @@
 function widget:GetInfo()
   return {
     name      = "Move Away From Level Build",
-    desc      = "as the title says",
+    desc      = "Hel-K: as the title says",
     author    = "Helwor",
     date      = "jan 2023",
     license   = "GNU GPL, v2 or later",

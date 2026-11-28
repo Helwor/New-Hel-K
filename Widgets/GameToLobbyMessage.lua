@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = "Game To Lobby Message",
-        desc      = "Socket Communication to Chobby (via chobby widget api_msg_from_game.lua)",
+        desc      = "Hel-K: Socket Communication to Chobby (via chobby widget api_msg_from_game.lua)",
         author    = "Helwor",
         date      = "June 2024",
         license   = "GNU GPL, v2 or later",

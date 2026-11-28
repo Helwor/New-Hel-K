@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Font Cache",
-		desc      = "Cache for Chili fonts.",
+		desc      = "Hel-K: Cache for Chili fonts.",
 		author    = "GoogleFrog",
 		date      = "8 June 2021",
 		license   = "GNU GPL, v2 or later",

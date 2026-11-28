@@ -3,7 +3,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Smart Builders",
-	desc      = "Enables smart auto reclaim & assist for builders",
+	desc      = "Hel-K: Enables smart auto reclaim & assist for builders",
 	author    = "Helwor",
 	date      = "mid 2021",
 	license   = "GNU GPL, v2 or later",

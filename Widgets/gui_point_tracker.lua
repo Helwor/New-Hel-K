@@ -4,7 +4,7 @@ local versionNumber = "v2.3"
 function widget:GetInfo()
 	return {
 		name      = "Point Tracker",
-		desc      = versionNumber .. " Tracks recently placed map points.",
+		desc      = "Hel-K: " .. versionNumber .. " Tracks recently placed map points.",
 		author    = "Evil4Zerggin",
 		date      = "29 December 2008",
 		license   = "GNU LGPL, v2.1 or later",

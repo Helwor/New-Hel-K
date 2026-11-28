@@ -4,7 +4,7 @@
 function widget:GetInfo()
     return {
         name      = "Draw Before Chili",
-        desc      = "Lets widgets with layers above Chili do some of their drawing after Chili",
+        desc      = "Hel-K: Lets widgets with layers above Chili do some of their drawing after Chili",
         author    = "Helwor, variant of gui_api_draw_after_chili.lua from Histidine (L.J. Lim)",
         date      = "Nov 2025",
         license   = "Public domain/CC0",

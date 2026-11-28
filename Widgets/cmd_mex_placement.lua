@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Mex Placement Handler",
-		desc      = "Places mexes in the correct position",
+		desc      = "Hel-K: Places mexes in the correct position",
 		author    = "Google Frog with some from Niobium and Evil4Zerggin.",
 		version   = "v1",
 		date      = "22 April, 2012", --2 April 2013

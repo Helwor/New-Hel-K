@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Catching Up Progress",
-	desc      = "",
+	desc      = "Hel-K: ",
 	author    = "Helwor",
 	date      = "July 2026",
 	license   = "GNU GPL, v2 or later",

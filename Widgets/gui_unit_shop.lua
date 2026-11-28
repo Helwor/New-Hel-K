@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name	  = "Unit Shop",
-		desc	  = "Shows units you can buy",
+		desc	  = "Hel-K: Shows units you can buy",
 		author	= "PetTurtle",
 		date	  = "2020",
 		layer	 = 0,

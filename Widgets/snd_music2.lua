@@ -17,7 +17,7 @@
 function widget:GetInfo()
 	return {
 		name    = "Music Player v2",
-		desc    = "Plays music based on situation",
+		desc    = "Hel-K: Plays music based on situation",
 		author  = "cake, trepan, Smoth, Licho, xponen",
 		date    = "Mar 01, 2008, Aug 20 2009, Nov 23 2011",
 		license = "GNU GPL, v2 or later",

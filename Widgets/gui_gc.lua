@@ -5,7 +5,7 @@
 function widget:GetInfo()
   return {
     name      = "GC",
-    desc      = "Garbage Collector visualization and control",
+    desc      = "Hel-K: Garbage Collector visualization and control",
     author    = "Helwor",
     date      = "Jan, 2024",
     license   = "GPLv2",

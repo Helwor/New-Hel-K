@@ -14,7 +14,7 @@
 function widget:GetInfo()
   return {
     name      = "FinishIt",
-    desc      = "Finish this goddamn build !",
+    desc      = "Hel-K: Finish this goddamn build !",
     author    = "Helwor",
     date      = "dec 2022",
     license   = "GNU GPL, v2 or later",

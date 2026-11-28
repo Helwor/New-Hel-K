@@ -11,7 +11,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Jumpjet GUI",
-		desc      = "Draws jump arc.",
+		desc      = "Hel-K: Draws jump arc.",
 		author    = "quantum",
 		date      = "May 30, 2008",
 		license   = "GNU GPL, v2 or later",

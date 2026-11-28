@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name = "CommandInsert2",
-		desc = "Implements mid-queue command insertion via SPACE",
+		desc = "Hel-K: Implements mid-queue command insertion via SPACE",
         author = "dizekat, GoogleFrog (structure block order), Helwor (rapid insert and Area Attack fix)",
 		date = "Jan,2008", --16 October 2013
 		license = "GNU GPL, v2 or later",

@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name = "Go Rearm On New Pad",
-		desc = "Trigger a refresh on bomber behaviour to go rearm when a new pad is just built.",
+		desc = "Hel-K: Trigger a refresh on bomber behaviour to go rearm when a new pad is just built.",
 		author = "Helwor",
 		date = "October 2023",
 		license = "GNU GPL, v2 or v3",

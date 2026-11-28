@@ -4,7 +4,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Chili Integral Menu",
-		desc      = "Integral Command Menu",
+		desc      = "Hel-K: Integral Command Menu",
 		author    = "GoogleFrog",
 		date      = "8 Novemember 2016",
 		license   = "GNU GPL, v2 or later",

@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Pan View",
-		desc      = "Pan view by holding space and left click down and dragging mouse (and much more)",
+		desc      = "Hel-K: Pan view by holding space and left click down and dragging mouse (and much more)",
 		author    = "Helwor",
 		version   = "v1",
 		date      = "mid 2021",

@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Pre-Selection Handler",
-		desc      = "Utility Functions for handling units in selection box and under selection cursor",
+		desc      = "Hel-K: Utility Functions for handling units in selection box and under selection cursor",
 		author    = "Shadowfury333",
 		date      = "Jan 6th, 2016",
 		license   = "GPLv2",

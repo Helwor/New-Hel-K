@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Round CheckBox",
-		desc      = "",
+		desc      = "Hel-K: ",
 		author    = "Helwor",
 		date      = "August 2024",
 		license   = "GNU GPL, v2 or later",

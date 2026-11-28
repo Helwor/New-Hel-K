@@ -2,7 +2,7 @@
 function widget:GetInfo()
 	return {
 		name      = "AutoManeuverOnPatrol",
-		desc      = "Set temporary Maneuvering state and fire at will for units on Hold Position/Hold Fire that received a manual patrol/attack move order",
+		desc      = "Hel-K: Set temporary Maneuvering state and fire at will for units on Hold Position/Hold Fire that received a manual patrol/attack move order",
 		author    = "Helwor",
 		date      = "Oct 2023",
 		license   = "GNU GPL, v2 or v3",

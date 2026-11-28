@@ -2,7 +2,7 @@
 function widget:GetInfo()
   return {
     name      = "Show All Commands v2",
-    desc      = "Populates the 'Settings/Interface/Command Visibility' option set",
+    desc      = "Hel-K: Populates the 'Settings/Interface/Command Visibility' option set",
     author    = "Google Frog, msafwan",
     date      = "Mar 1, 2009, July 1 2013",
     license   = "GNU GPL, v2 or later",

@@ -2,7 +2,7 @@ local version = "v1.544"
 function widget:GetInfo()
 	return {
 		name      = "Initial Queue ZK",
-		desc      = version .. " Allows you to queue buildings before game start",
+		desc      = "Hel-K: " .. version .. " Allows you to queue buildings before game start",
 		author    = "Niobium, KingRaptor",
 		date      = "7 April 2010",
 		license   = "GNU GPL, v2 or later",

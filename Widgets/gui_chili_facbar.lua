@@ -5,7 +5,7 @@ local version = "v0.053"
 function widget:GetInfo()
 	return {
 	name      = "Chili FactoryBar",
-	desc      = version .. " - Chili buildmenu for factories.",
+	desc      = "Hel-K: " .. version .. " - Chili buildmenu for factories.",
 	author    = "Helwor total rewrite from CarRepairer (converted from jK's Buildbar)",
 	date      = "2010-11-10",
 	license   = "GNU GPL, v2 or later",

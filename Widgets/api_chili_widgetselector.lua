@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Chili Widget Selector", --needs epic menu to dynamically update widget checkbox colors.
-	desc      = "v1.013 Chili Widget Selector",
+	desc      = "Hel-K: v1.013 Chili Widget Selector",
 	author    = "CarRepairer",
 	date      = "2012-01-11", --2013-06-11 (add crude filter/search capability)
 	license   = "GNU GPL, v2 or later",
@@ -819,18 +819,18 @@ MakeWidgetList = function(minize, remake)
 			elseif filterUserInsertedTerm:find(" && ") then
 				local terms = filterUserInsertedTerm:explode(" && ")
 				for _, term in pairs(terms) do
-					if name:lower():find(term)
-						or data.desc:lower():find(term)
-						or cat:lower():find(term)
+					if name:lower():find(term, 1, true)
+						or data.desc:lower():find(term, 1, true)
+						or cat:lower():find(term, 1, true)
 					then
 						pass = true
 						break
 					end
 				end
 			else
-				pass = name:lower():find(filterUserInsertedTerm)
-					or data.desc:lower():find(filterUserInsertedTerm)
-					or cat:lower():find(filterUserInsertedTerm)
+				pass = name:lower():find(filterUserInsertedTerm, 1, true)
+					or data.desc:lower():find(filterUserInsertedTerm, 1, true)
+					or cat:lower():find(filterUserInsertedTerm, 1, true)
 			end
 
 			if pass	then

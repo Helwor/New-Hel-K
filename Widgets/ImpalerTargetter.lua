@@ -5,7 +5,7 @@ function widget:GetInfo()
     return {
         name      = 'Impaler Targetter',
         author    = 'Helwor',
-        desc      = 'Make Impaler prefer targetting structure and non-moving targets',
+        desc      = 'Hel-K: Make Impaler prefer targetting structure and non-moving targets',
         date      = 'Autumn, 2021',
         license   = 'GNU GPL, v2 or later',
         layer     = -1000,

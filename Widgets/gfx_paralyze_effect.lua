@@ -4,7 +4,7 @@ function widget:GetInfo()
 	return {
 		name      = "Paralyze Effect",
 		version   = "v0.2",
-		desc      = "Faster gl.UnitShape, Use WG.UnitShapeGL4",
+		desc      = "Hel-K: Faster gl.UnitShape, Use WG.UnitShapeGL4",
 		author    = "Beherith",
 		date      = "2021.11.04",
 		license   = "GPL V2",

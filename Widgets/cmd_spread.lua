@@ -3,7 +3,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Spread Command",
-		desc      = "Order your unit to spread",
+		desc      = "Hel-K: Order your unit to spread",
 		author    = "Helwor",
 		date      = "June 2023",
 		license   = "GNU GPL v2",

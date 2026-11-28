@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = "Lobby Command",
-        desc      = "Implement some commands LuaUI side that the lobby will execute",
+        desc      = "Hel-K: Implement some commands LuaUI side that the lobby will execute",
         author    = "Helwor",
         date      = "Dec 2023",
         license   = "GNU GPL, v2 or later",

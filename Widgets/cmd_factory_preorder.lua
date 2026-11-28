@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Factory Preorder",
-		desc      = "Allow to control factory before it is placed",
+		desc      = "Hel-K: Allow to control factory before it is placed",
 		author    = "Helwor, few part from cmd_field_factory.lua",
 		date      = "Nov 2025",
 		license   = "GNU GPL, v2 or later",

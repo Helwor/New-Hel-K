@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name = "Missile Impact Points",
-		desc = "Mark missile impact areas and ETAs from allies.",
+		desc = "Hel-K: Mark missile impact areas and ETAs from allies.",
 		author = "esainane",
 		date = "2020-07",
 		license = "GPL v2.0+",

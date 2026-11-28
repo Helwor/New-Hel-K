@@ -15,7 +15,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Outline No Shader",
-		desc      = "Displays a nice cartoon like outline around units.",
+		desc      = "Hel-K: Displays a nice cartoon like outline around units.",
 		author    = "jK",
 		date      = "Dec 06, 2007",
 		license   = "GNU GPL, v2 or later",

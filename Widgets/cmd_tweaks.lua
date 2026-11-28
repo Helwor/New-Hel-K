@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "Command Tweaks",
-	desc      = "",
+	desc      = "Hel-K: ",
 	author    = "Helwor",
 	date      = "august 2023",
 	license   = "GNU GPL, v2 or later",

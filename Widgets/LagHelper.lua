@@ -1,7 +1,7 @@
 function widget:GetInfo()
     return {
         name      = 'Lag Helper',
-        desc      = 'try to reduce lag, replace moving keys',
+        desc      = 'Hel-K: try to reduce lag, replace moving keys',
         author    = 'Helwor',
         version   = 'v1',
         date      = 'mid 2021',

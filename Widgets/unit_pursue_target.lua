@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Pursue Target",
-		desc      = "Pursue the target in the Fog of War",
+		desc      = "Hel-K: Pursue the target in the Fog of War",
 		author    = "Helwor	",
 		license   = "Aug 2026",
 		layer     = 0,

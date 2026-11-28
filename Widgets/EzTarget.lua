@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 	name      = "EzTarget",
-	desc      = "When zoomed out, help you targetting while using right click and much more",
+	desc      = "Hel-K: When zoomed out, help you targetting while using right click and much more",
 	author    = "Helwor",
 	date      = "8 Sept 2022",
 	license   = "GNU GPL, v2 or later",

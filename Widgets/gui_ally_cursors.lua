@@ -11,7 +11,7 @@
 function widget:GetInfo()
   return {
     name      = "AllyCursors",
-    desc      = "Shows the mouse pos of allied players",
+    desc      = "Hel-K: Shows the mouse pos of allied players",
     author    = "jK",
     date      = "May,2008",
     license   = "GNU GPL, v2 or later",

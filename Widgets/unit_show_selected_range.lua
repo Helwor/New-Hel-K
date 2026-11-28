@@ -6,6 +6,7 @@
 -- end
 function widget:GetInfo() return {
 	name    = "Show selected unit range",
+	desc    = "Hel-K",
 	author  = "very_bad_soldier / versus666, Helwor implement Ballistic Calc",
 	date    = "October 21, 2007 / September 08, 2010",
 	license = "GNU GPL v2",

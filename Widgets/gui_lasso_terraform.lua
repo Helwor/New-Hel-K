@@ -12,7 +12,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Lasso Terraform GUI",
-		desc      = "Interface for lasso terraform.",
+		desc      = "Hel-K: Interface for lasso terraform.",
 		author    = "Google Frog",
 		version   = "v1",
 		date      = "Nov, 2009",

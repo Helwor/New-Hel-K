@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Close Enemy Range",
-		desc      = "Displays range of close enemy",
+		desc      = "Hel-K: Displays range of close enemy",
 		author    = "Helwor",
 		date      = "May 2024",
 		license   = "GNU GPL v2",

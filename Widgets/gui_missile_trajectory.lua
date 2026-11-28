@@ -1,7 +1,7 @@
 function widget:GetInfo()
 	return {
 		name      = "Missile Trajectory",
-		desc      = "You've no excuse to miss now.",
+		desc      = "Hel-K: You've no excuse to miss now.",
 		author    = "Helwor, from Stormev's idea",
 		date      = "Jan 17 2026",
 		license   = "GPL v2 or later",
