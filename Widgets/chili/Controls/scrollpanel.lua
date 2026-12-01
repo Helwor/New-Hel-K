@@ -277,10 +277,13 @@ end
 
 function ScrollPanel:_DrawInClientArea(fnc, ...)
     local clientX, clientY, clientWidth, clientHeight = unpack4(self.clientArea)
-
+    local oriClientHeight = clientHeight
     if WG.uiScale and WG.uiScale ~= 1 then
         clientWidth, clientHeight = clientWidth*WG.uiScale, clientHeight*WG.uiScale
     end
+    -- if self.name == 'marker_scrollpanel' then
+    --     Echo('clientHeight is', oriClientHeight, clientHeight,'WG.uiScale', WG.uiScale, 'viewSize', gl.GetViewSizes())
+    -- end
 
     gl.PushMatrix()
     gl.Translate(clientX - self.scrollPosX, clientY - self.scrollPosY, 0)
