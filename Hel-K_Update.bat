@@ -68,7 +68,7 @@ $RepoName         = 'New-Hel-K'
 $Branch           = 'main'
 $ZipUrl           = "https://github.com/$RepoOwner/$RepoName/archive/$Branch.zip"
 
-$LauncherRel      = 'LuaUI/Widgets/-helk_launcher.lua'    # where the launcher is inside the package
+$LauncherRel      = '-helk_launcher.lua'                  # where the launcher is inside the package
 $LauncherDestRel  = 'LuaUI/Widgets/-helk_launcher.lua'    # where it must go in the game folder
 $ManifestName     = 'helk_manifest.txt'                   # list of installed files, kept in the Hel-K folder
 $ExcludeFiles     = @('.gitignore', '.gitattributes')     # package files that are never installed
@@ -216,6 +216,17 @@ function Retire-Listed($lines, $baseDir) {
     return $count
 }
 
+function Copy-File($src, $dst) {
+    # .bat and .cmd files must have CRLF line endings for cmd.exe
+    $ext = [IO.Path]::GetExtension($dst).ToLowerInvariant()
+    if ($ext -eq '.bat' -or $ext -eq '.cmd') {
+        $text = (Read-Normalized $src).Replace("`n", "`r`n")
+        [IO.File]::WriteAllBytes($dst, [Text.Encoding]::GetEncoding(28591).GetBytes($text))
+    } else {
+        [IO.File]::Copy($src, $dst, $true)
+    }
+}
+
 function Install-File($src, $dst, $label, $repoRel, $showCommits) {
     # Copies src to dst. Returns 'NEW', 'UPDATED' or 'SAME'.
     # A different existing file is first renamed to name.backupN.
@@ -234,7 +245,7 @@ function Install-File($src, $dst, $label, $repoRel, $showCommits) {
     while (Test-Path -LiteralPath ($dst + '.backup' + $n)) { $n++ }
     if (-not $DryRun) {
         [IO.File]::Move($dst, ($dst + '.backup' + $n))
-        [IO.File]::Copy($src, $dst, $true)
+        [IO.File]::Copy-File($src, $dst)
     }
     Say "UPDATED: $label (backup $n)" 'Yellow'
     if ($showCommits) { Show-CommitsSince $repoRel $localDate }
@@ -260,13 +271,12 @@ function Is-GameNamedDir($start) {
     # Avoid letting the Hel-k folder being in a game named folder.
     $d = (New-Object IO.DirectoryInfo($start))
 
-    $validNames = @('LuaUI', 'Widgets', 'Utilities', 'LuaMenu', 'Include', 'Configs', 'Config')
+    $badFolders = @('LuaUI', 'Widgets', 'Utilities', 'LuaMenu', 'Include', 'Configs', 'Config')
 
-    if ($d.Name -in $validNames) { return $d.Name }
+    if ($d.Name -in $badFolders) { return $d.Name }
 
     return $null
 }
-
 
 function Expand-Zip($zip, $dest) {
     [IO.Directory]::CreateDirectory($dest) | Out-Null
