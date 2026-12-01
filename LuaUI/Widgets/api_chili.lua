@@ -69,6 +69,10 @@ local glCreateList, glCallList, glDeleteList = gl.CreateList, gl.CallList, gl.De
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
+local function GetDirectory(filepath)
+	return filepath and filepath:gsub("(.*/)(.*)", "%1")
+end
+
 if not USE_OLD_CHILI then
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -86,12 +90,8 @@ local th_Update, tk_Update, tf_Update
 --------------------------------------------------------------------------------
 -- Chili's location
 
-local function GetDirectory(filepath)
-	return filepath and filepath:gsub("(.*/)(.*)", "%1")
-end
-
 local source = debug and debug.getinfo(1).source
-local DIR = GetDirectory(source) or (LUAUI_DIRNAME.."Widgets/")
+local DIR = Virtual(GetDirectory(source)) or (LUAUI_DIRNAME.."Widgets/")
 CHILI_DIRNAME = DIR .. "chili/"
 
 --------------------------------------------------------------------------------
@@ -375,7 +375,6 @@ options.showDrawCount = {
 
 function widget:Initialize()
 	Chili = VFS.Include(CHILI_DIRNAME .. "core.lua", nil, VFS.ZIP)
-	Echo("Chili.positionCommand is ", Chili.positionCommand)
 	screen0 = Chili.Screen:New{}
 	th = Chili.TextureHandler
 	tk = Chili.TaskHandler
@@ -759,13 +758,9 @@ local th_Update, tk_Update, tf_Update
 --------------------------------------------------------------------------------
 -- Chili's location
 
-local function GetDirectory(filepath)
-	return filepath and filepath:gsub("(.*/)(.*)", "%1")
-end
-
 assert(debug)
 local source = debug and debug.getinfo(1).source
-local DIR = GetDirectory(source) or ((LUA_DIRNAME or LUAUI_DIRNAME) .."Widgets/")
+local DIR = Virtual(GetDirectory(source)) or ((LUA_DIRNAME or LUAUI_DIRNAME) .."Widgets/")
 CHILI_DIRNAME = DIR .. "chili_old/"
 
 --------------------------------------------------------------------------------
@@ -908,7 +903,7 @@ options.debugTexUpdate = {
 }
 
 options.slowdownScreen = {
-	hidden = true,
+	-- hidden = true,
 	name = 'Slow down Chili DrawScreen',
 	value = slowDownScreen,
 	type = 'bool',
@@ -922,7 +917,7 @@ options.slowdownScreen = {
 	dev = true,
 }
 options.slowdownGen = {
-	hidden = true,
+	-- hidden = true,
 	name = 'Slow down Chili DrawGenesis',
 	value = slowDownGen,
 	type = 'bool',
@@ -1010,11 +1005,10 @@ function widget:DrawScreen()
 	if slowDownScreen then
 		count = count + 1
 		local now = os.clock()
-		if count>30 or now - lastTime > 1 then
+		if --[[count>30 or]] now - lastTime > 0.5 then
 			if list then
 				glDeleteList(list)
 			end
-
 			list = false
 			count = 0
 			lastTime = now
@@ -1068,7 +1062,7 @@ function widget:DrawGenesis()
 	if slowDownGen then
 		count2 = count2 + 1
 		local now = os.clock()
-		if count2>30 or now - lastTime2 > 1 then
+		if --[[count2>30 or ]]now - lastTime2 > 0.02 then
 			if list2 then
 				glDeleteList(list2)
 			end
