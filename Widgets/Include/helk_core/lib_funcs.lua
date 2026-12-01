@@ -1195,7 +1195,6 @@ ClampScreenPosToWorld = function(mx,my) -- outdated
 		
 		-- local height = sp.GetGroundHeight(clamp(center[4],center[6],8))
 		local height = sp.GetGroundHeight(center[4],center[6])
-		Echo("height is ", height)
 		local downBy = height
 		center[5] = -height
 		-- mx, my = sp.WorldToScreenCoords(center[4],center[5],center[6])
@@ -1330,7 +1329,6 @@ UniTraceScreenRay = (function() -- TraceScreenRay usage to keep validity out of 
 			onMap = pos
 			offset.set=false
 		end
-
 		local clamped = false
 		if x > mapSizeX - mrg_x then
 			x = mapSizeX - mrg_x
@@ -7075,7 +7073,7 @@ function clone_function(fn)
 	if not name then
 	  break
 	end
-	debug.setupvalue(cloned, i, name, value)
+	debug.setupvalue(cloned, i, value)
 	i = i + 1
   end
   return cloned
@@ -11941,7 +11939,77 @@ end
 
 ------------------------------------------- FILE ---------------------------------------------------
 
+do
+	local spGetTimer = Spring.GetTimer
+	local spDiffTimers = Spring.DiffTimers
+	local SubDirs = VFS.SubDirs
+	local FileExists = VFS.oriFileExists or VFS.FileExists
 
+	function RecursionSearchByLevel(file, mode, dir, checkfunc, max, maxtime, ignore)
+		if not checkfunc then
+			checkfunc = function(dir, file)
+				return FileExists(dir .. file)
+			end
+		end
+		dir = dir or ''
+		max = max or 8
+		maxtime = maxtime or 6
+		ignore = ignore or {}
+
+		if checkfunc(dir, file) then
+			return dir, 0, 0, 0, false, false
+		end
+		if max == 0 then
+			return false, 0, 0, 0, true, false
+		end
+		local at = 1
+		local checked = 0
+		local timer = spGetTimer()
+		local function Elapsed()
+			return spDiffTimers(spGetTimer(), timer)
+		end
+		local current_subdirs = SubDirs(dir, '*', mode)
+		while at <= max do
+			for i, subdir in ipairs(current_subdirs) do
+				checked = checked + 1
+				if checkfunc(subdir, file) then
+					return subdir, checked, at, Elapsed(), false, false
+				end
+				if i % 50 == 0 and Elapsed() > maxtime then
+					return false, checked, at, Elapsed(), false, true
+				end
+			end
+
+			if Elapsed() > maxtime then
+				return false, checked, at, Elapsed(), false, true
+			end
+
+			if at == max then
+				return false, checked, at, Elapsed(), true, false
+			end
+
+			local belowLevel, b = {}, 0
+			if at < max then
+				for i, subdir in ipairs(current_subdirs) do
+					if not ignore[subdir:match('[^/]+/$')] then
+						for i, below_dir in ipairs(SubDirs(subdir, '*', mode)) do
+							b = b + 1
+							belowLevel[b] = below_dir
+						end
+					end
+					if i % 50 == 0 and Elapsed() > maxtime then
+						return false, checked, at, Elapsed(), false, true
+					end
+				end
+			end
+			if b == 0 then
+				return false, checked, at, Elapsed(), true, false
+			end
+			at = at + 1
+			current_subdirs = belowLevel
+		end
+	end
+end
 
 function WriteOnFile(dir,name,ext,...)
 	local file = dir..name..(ext and '.'..ext or '')
