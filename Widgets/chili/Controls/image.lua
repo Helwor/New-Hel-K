@@ -22,18 +22,21 @@ Image = Button:Inherit{
 	file  = nil,
 	file2 = nil,
 
-	flip  = true;
-	flip2 = true;
+	flipx  = false,
+	flipx2 = false,
+	flipy  = true,
+	flipy2 = true,
 	firstDraw = true,
 
-	keepAspect = true;
-	crop = false;
+	keepAspect = true,
+	crop = false,
 	
-	checkFileExists = false;
-	fallbackFile = false;
-	imageLoadTime = 3.5; -- Seconds
+	checkFileExists = false,
+	keepCheckingForImage = false,
+	fallbackFile = false,
+	imageLoadTime = 3.5, -- Seconds
 
-	useRTT = false;
+	useRTT = false,
 
 	OnClick  = {},
 
@@ -47,7 +50,7 @@ local inherited = this.inherited
 
 --// =============================================================================
 
-local function _DrawTextureAspect(x, y, w, h , tw, th, flipy)
+local function _DrawTextureAspect(x, y, w, h , tw, th, flipx, flipy)
 	local twa = w/tw
 	local tha = h/th
 
@@ -67,10 +70,10 @@ local function _DrawTextureAspect(x, y, w, h , tw, th, flipy)
 	x = math.ceil(x)
 	y = math.ceil(y)
 
-	gl.TexRect(x, y, right, bottom, false, flipy)
+	gl.TexRect(x, y, right, bottom, flipx, flipy)
 end
 
-local function _DrawTextureCrop(x, y, w, h , tw, th, flipy)
+local function _DrawTextureCrop(x, y, w, h , tw, th, flipx, flipy)
 	local targetAspect = w/h
 	local imageAspect = tw/th
 
@@ -82,11 +85,15 @@ local function _DrawTextureCrop(x, y, w, h , tw, th, flipy)
 	local imageX = math.max(0,(1.0 - targetAspect/imageAspect)/2)
 	local imageY = math.max(0,(1.0 - imageAspect/targetAspect)/2)
 
-	if flipy then
-		gl.TexRect(x,y,right,bottom,imageX,imageY,1 -imageX,1-imageY)
+	if flipy then -- TODO VERIFY AND IMPLEMENT FLIPX
+		gl.TexRect(x, y, right, bottom, imageX, imageY, 1-imageX, 1-imageY)
 	else
-		gl.TexRect(x,y,right,bottom,imageX,1-imageY,1 -imageX,imageY)
+		gl.TexRect(x, y, right, bottom, imageX, 1-imageY, 1-imageX, imageY)
 	end
+end
+
+function Image:ResetImageLoadTimer()
+	self._loadTimer = nil
 end
 
 function Image:DrawControl()
@@ -100,6 +107,22 @@ function Image:DrawControl()
 		if self._loadTimer then
 			if Spring.DiffTimers(Spring.GetTimer(), self._loadTimer) > self.imageLoadTime then
 				self.checkFileExists = false
+				if self.keepCheckingForImage then
+					if file then
+						local data = gl.TextureInfo(file)
+						if (not data) or data.ysize == -1 then
+							self.checkFileExists = true
+							self._loadTimer = Spring.GetTimer()
+						end
+					end
+					if file2 then
+						local data = gl.TextureInfo(file2)
+						if (not data) or data.ysize == -1 then
+							self.checkFileExists = true
+							self._loadTimer = Spring.GetTimer()
+						end
+					end
+				end
 			end
 		elseif ((not file) or VFS.FileExists(file)) and ((not file2) or VFS.FileExists(file2)) then
 			self._loadTimer = Spring.GetTimer()
@@ -119,14 +142,14 @@ function Image:DrawControl()
 			TextureHandler.LoadTexture(0, file2, self)
 			local texInfo = gl.TextureInfo(file2) or {xsize = 1, ysize = 1}
 			local tw, th = texInfo.xsize, texInfo.ysize
-			_DrawTextureAspect(0, 0, self.width, self.height, tw, th, self.flip2)
+			_DrawTextureAspect(0, 0, self.width, self.height, tw, th, self.flip2x, self.flip2y)
 		end
 		if (file) then
 			gl.Color(self.color)
 			TextureHandler.LoadTexture(0, file, self)
 			local texInfo = gl.TextureInfo(file) or {xsize = 1, ysize = 1}
 			local tw, th = texInfo.xsize, texInfo.ysize
-			_DrawTextureAspect(0, 0, self.width, self.height, tw, th, self.flip)
+			_DrawTextureAspect(0, 0, self.width, self.height, tw, th, self.flipx, self.flipy)
 		end
 	else
 		if (self.crop) then
@@ -137,14 +160,14 @@ function Image:DrawControl()
 				TextureHandler.LoadTexture(0, file2, self)
 				local texInfo = gl.TextureInfo(file2) or {xsize = 1, ysize = 1}
 				local tw, th = texInfo.xsize, texInfo.ysize
-				_DrawTextureCrop(0, 0, self.width, self.height, tw, th, self.flip2)
+				_DrawTextureCrop(0, 0, self.width, self.height, tw, th, self.flipx2, self.flipy2)
 			end
 			if (file) then
 				gl.Color(self.color)
 				TextureHandler.LoadTexture(0, file, self)
 				local texInfo = gl.TextureInfo(file) or {xsize = 1, ysize = 1}
 				local tw, th = texInfo.xsize, texInfo.ysize
-				_DrawTextureCrop(0, 0, self.width, self.height, tw, th, self.flip)
+				_DrawTextureCrop(0, 0, self.width, self.height, tw, th, self.flipx, self.flipy)
 			end
 		else
 			if (file2) then
@@ -154,7 +177,7 @@ function Image:DrawControl()
 					gl.TextureInfo(file2)
 					chili_imageAlreadyDrawn[file2] = true
 				end
-				gl.TexRect(0, 0, self.width, self.height, false, self.flip2)
+				gl.TexRect(0, 0, self.width, self.height, self.flip2x, self.flip2y)
 			end
 			if (file) then
 				gl.Color(self.color)
@@ -163,7 +186,7 @@ function Image:DrawControl()
 					gl.TextureInfo(file)
 					chili_imageAlreadyDrawn[file] = true
 				end
-				gl.TexRect(0, 0, self.width, self.height, false, self.flip)
+				gl.TexRect(0, 0, self.width, self.height, self.flipx, self.flipy)
 			end
 		end
 		self.firstDraw = false
