@@ -7,7 +7,7 @@ TaskHandler = {}
 local newMethodUsed = false
 -- first method vars
 
---// type1: use use 2 tables so we can iterate and update at the same time
+--// type1: use 2 tables so we can iterate and update at the same time
 local objects = {}
 local objects2 = {}
 local objectsCount = 0
@@ -28,7 +28,7 @@ setmetatable(objectsInAnInstant2, m)
 
 
 -- second method
---// type1: use use 2 tables so we can iterate and update at the same time
+--// type1: use 2 tables so we can iterate and update at the same time
 local newUpdate = {}
 local currentUpdate = {}
 
@@ -98,7 +98,7 @@ end
 
 function TaskHandler.RequestInstantUpdateOLD(obj)
     obj = UnlinkSafe(obj)
-    if (not obj.__inUpdateQueue) then
+    if not obj.__inUpdateQueue then
         obj.__inUpdateQueue = true
         objectsInAnInstantCount = objectsInAnInstantCount + 1
         objectsInAnInstant[objectsInAnInstantCount] = obj
@@ -115,7 +115,7 @@ function TaskHandler.UpdateOLD()
     local sizeUpdate = 0
     for i=1,cnt do
         local obj = objects2[i]
-        if (obj)and(not obj.disposed) then
+        if obj and not obj.disposed then
             obj.__inUpdateQueue = false
             local Update = obj.Update
             if (Update) then
@@ -128,17 +128,17 @@ function TaskHandler.UpdateOLD()
     --// type2: endless loop until job is done
     local runs = 0
     local sizeInstant = 0
-    while (objectsInAnInstantCount > 0) do
+    while objectsInAnInstantCount > 0 do
         runs = runs + 1
         local cnt = objectsInAnInstantCount
         objectsInAnInstantCount = 0
-        objectsInAnInstant,objectsInAnInstant2 = objectsInAnInstant2,objectsInAnInstant
-        for i=1,cnt do
+        objectsInAnInstant, objectsInAnInstant2 = objectsInAnInstant2, objectsInAnInstant
+        for i = 1, cnt do
             local obj = objectsInAnInstant2[i]
-            if (obj)and(not obj.disposed) then
+            if obj and not obj.disposed then
                 obj.__inUpdateQueue = false
                 local InstantUpdate = obj.InstantUpdate
-                if (InstantUpdate) then
+                if InstantUpdate then
                     sizeInstant = sizeInstant + 1
                     SafeCall(InstantUpdate, obj)
                 end
@@ -221,7 +221,7 @@ function TaskHandler.UpdateNEW()
     local runs = 0
     while next(newInstantUpdate) do
         runs = runs + 1
-        currentInstantUpdate,newInstantUpdate = newInstantUpdate,currentInstantUpdate
+        currentInstantUpdate, newInstantUpdate = newInstantUpdate, currentInstantUpdate
         local current = currentInstantUpdate
         for obj in pairs(current) do
             obj.__inUpdateQueue = false
