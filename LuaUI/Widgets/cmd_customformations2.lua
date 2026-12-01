@@ -1870,7 +1870,6 @@ function widget:MouseRelease(mx, my, mButton)
 		end
 	end
 	if singlePoint then
-		Echo('single point')
 		usingFormation = false
 		local targType, pos = CulledTraceScreenRay(mx, my, true, inMinimap, throughWater)
 		if not pos then
