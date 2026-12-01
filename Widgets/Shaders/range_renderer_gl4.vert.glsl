@@ -38,7 +38,7 @@ float speed2dSq;
 float heightBoostFactorLocal = heightBoostFactor;
 float rangeFactor;
 bool aboveWater = center.y > 0.0;
-#line 120341
+#line 13040
 
 void SetCannonParams() {
 	speed2d = projSpeed * spfactor;
@@ -73,7 +73,31 @@ float heightAtWorldPos(vec2 w){
 	return textureLod(heightmapTex, uvhm, 0.0).x;
 }
 
-
+float FindClearRangeCannon(float r, float heightDiff, int div) {
+	heightDiff = (pos.y - center.y);
+	float t_flight = r / speed2d;
+	float v_y = heightDiff / t_flight + 0.5 * gravity * t_flight;
+	float blockT = 1.0;
+	for (int i = div-1; i >= 1; i--) {
+		float t = float(i) / float(div);
+		float dist = r * t;
+		float t_dist = dist / speed2d;
+		vec2 sampleXZ = center.xz + dir * (dist);
+		float groundY = heightAtWorldPos(sampleXZ);
+		float trajY = center.y + v_y * t_dist - 0.5 * gravity * t_dist * t_dist;
+		if (groundY > trajY) {
+			blockT = t;
+			break;
+		}
+	}
+	
+	if (blockT < 1.0) {
+		r = r * (blockT - 0.01);
+		pos.xz = center.xz + dir * r;
+		pos.y = heightAtWorldPos(pos.xz);
+	}
+	return r;
+}
 
 void FindBallisticPoint() {
 	float rAdj = range;
@@ -110,9 +134,31 @@ void FindBallisticPoint() {
 		heightDiff = (pos.y - center.y) * heightMod;
 		adjRadius = GetRange2DCannon(heightDiff);
 	}
+	// FindClearRangeCannon(adjRadius, heightDiff, 18);
 	return;
 }
 
+float FindClearRangeWeapon(float r, int div) {
+	float blockT = 1.0;
+	for (int i = div-1; i >= 1; i--) {
+		float t = float(i) / float(div);
+		vec2 sampleXZ = center.xz + dir * (r * t);
+		float groundY = heightAtWorldPos(sampleXZ);
+		float trajY = mix(center.y, pos.y, t);
+		if (groundY > trajY) {
+			blockT = t;
+			break;
+		}
+	}
+	
+	if (blockT < 1.0) {
+		// Ajuster r pour atterrir juste avant l'obstacle
+		r = r * (blockT - 0.01);
+		pos.xz = center.xz + dir * r;
+		pos.y = heightAtWorldPos(pos.xz);
+	}
+	return r;
+}
 void FindWeaponPoint() {
 	float rAdj = range;
 	float yDiff = 0.0;
@@ -120,6 +166,9 @@ void FindWeaponPoint() {
 	float newY = heightAtWorldPos(pos.xz);
 	if (aboveWater)
 		newY = max(0.0, newY);
+
+
+
 	pos.y = newY;
 	float heightDiff = (pos.y - center.y) * heightMod;
 	float adjRadius = GetRange2DWeapon(heightDiff);
@@ -127,10 +176,11 @@ void FindWeaponPoint() {
 	float adjustment = rAdj * 0.5;
 	
 	for (int i = 0; i < 16; i++) {
-		if (abs(adjRadius - rAdj) + yDiff <= 0.01 * rAdj)
+		// bool pass = PassMid(rAdj);
+		if (/* pass &&  */abs(adjRadius - rAdj) + yDiff <= 0.01 * rAdj)
 			break;
 		
-		if (adjRadius > rAdj)
+		if (adjRadius > rAdj/*  && pass */)
 			rAdj += adjustment;
 		else {
 			rAdj -= adjustment;
@@ -146,6 +196,10 @@ void FindWeaponPoint() {
 		heightDiff = (pos.y - center.y) * heightMod;
 		adjRadius = GetRange2DWeapon(heightDiff);
 	}
+
+	// FindClearRangeWeapon(adjRadius, 18);
+
+
 	return;
 }
 void main() {
@@ -156,7 +210,8 @@ void main() {
 	else
 		FindWeaponPoint();
 
-	pos.y += 5.0;
+	pos.y += 1.0;
+	// pos.xz = floor(pos.xz / 8.0 + 0.5) * 8.0;
 	ret_color = color;
 	vec4 screen_pos = cameraViewProj * vec4(pos.xyz, 1.0);
 	float z_ndc = screen_pos.z / screen_pos.w;
