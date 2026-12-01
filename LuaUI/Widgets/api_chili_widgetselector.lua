@@ -57,7 +57,6 @@ local spGetModKeyState = Spring.GetModKeyState
 
 local initialized = false
 
-
 function MakeWidgetList() end
 function KillWidgetList() end
 local window_widgetlist, scrollpanel
@@ -495,11 +494,11 @@ local function CheckWidget(widget, reverse)
 	local wcheck = widget_checks[name]
 	if wcheck then
 		local ki = widgetHandler.knownWidgets[name]
-
+		local vname, helk = Virtual(ki.filename)
 		local confData = widgetHandler.configData[name]
 		local useVanilla = not ki.fromZip and confData and confData.useVanilla
-		local isModVanilla = not ki.fromZip and VFS.FileExists(ki.filename, VFS.ZIP_ONLY)
-		local canBeMod = ki.fromZip and VFS.FileExists(ki.filename, VFS.RAW)
+		local isModVanilla = not ki.fromZip and VFS.FileExists(vname, VFS.ZIP_ONLY)
+		local canBeMod = ki.fromZip and VFS.FileExists(vname, VFS.RAW)
 		local userUnique = not canBeMod and not ki.fromZip
 		local isSleeping = widget and widget.isSleeping
 		local enabled = WidgetEnabled(name)
@@ -553,7 +552,7 @@ local UpdateCheck = function(w, name, preloading)
 end
 local VerifAndUpdateCheck = function(w, name, preloading)
 	if not preloading then
-		local wdata = wdatas[w.whInfo.filename]
+		local wdata = wdatas[Virtual(w.whInfo.filename)]
 		-- Echo("wdata, wdata and wdata.name is ", wdata, wdata and wdata.name,'name',name)
 		if not wdata or wdata and wdata.name ~= name then
 			if visible then
@@ -666,29 +665,30 @@ local function WidgetClickMod(self, wdata)
 			widgetHandler.knownWidgets[wdata.name] = nil -- force a refresh of knownInfo
 			widgetHandler.knownCount = widgetHandler.knownCount - 1
 
-			local wantedMode = not wdata.fromZip and  VFS.ZIP_ONLY or VFS.RAW_FIRST
+			local wantedMode = not wdata.fromZip and  VFS.ZIP or VFS.RAW_FIRST
 			-- Echo('wdata.fromZip, wantedMode is ', wdata.fromZip, wantedMode)
-			w = oriLoadWidget(self, filename, wantedMode)
+			filename = PathFor(filename, wantedMode)
+			local fileExist = VFS.oriFileExists(filename, wantedMode)
+			w = fileExist and oriLoadWidget(self, filename, wantedMode)
 			if not w then
 				wdata.fromZip = not wdata.fromZip -- 
-				Echo('Failed to load ' .. wdata.name .. ' version ' .. (wantedMode == VFS.ZIP_ONLY and 'ZIP' or 'RAW'))
-				local fileExist = VFS.FileExists(filename, wantedMode)
 				local text
 				if fileExist then
-					text = VFS.LoadFile(filename, wantedMode)
+					text = VFS.oriLoadFile(filename, wantedMode)
 				end
-				Echo('File exists ?', fileExist,'can be loaded?', not not text)
 				widgetHandler.knownWidgets[wdata.name] = ki
 				ki.active = false
 				widgetHandler.knownCount = widgetHandler.knownCount + 1
 			elseif w.whInfo.name ~= wdata.name then
 				nameChanged = true
 			end
+			local ki = widgetHandler.knownWidgets[wdata.name]
+			-- Echo("ki.filename:"..tostring(ki.filename))
 			return w
 		end
-		Echo('disable')
+		-- Echo('disable')
 		Spring.SendCommands{'luaui disablewidget ' ..wdata.name}
-		Echo('enable')
+		-- Echo('enable')
 		Spring.SendCommands{'luaui enablewidget ' ..wdata.name}
 
 		widgetHandler.LoadWidget = oriLoadWidget
@@ -805,7 +805,7 @@ MakeWidgetList = function(minize, remake)
 			if cat then
 				if filterUserInsertedTerm == "" and categorize and not CatHandler.order[cat] then
 					if cat:len() <= 5 then
-						cat = CatHandler:AddUnknown(cat, data.filename)
+						cat = CatHandler:AddUnknown(cat, Virtual(data.filename))
 					end
 				end
 			end
@@ -835,7 +835,7 @@ MakeWidgetList = function(minize, remake)
 
 			if pass	then
 				local isUser = not data.fromZip
-				local canBeMod = FileExists(data.filename, isUser and zipOnly or rawOnly)
+				local canBeMod = FileExists(Virtual(data.filename), isUser and zipOnly or rawOnly)
 				if categorize then
 					-- if isUser then
 					-- 	cat = 'user'..cat
@@ -866,7 +866,7 @@ MakeWidgetList = function(minize, remake)
 					fromZip		 = data.fromZip,
 					alwaysStart  = data.alwaysStart,
 				}
-				wdatas[data.filename] = wdata
+				wdatas[Virtual(data.filename)] = wdata
 				local incat = widgets_cats[cat]
 				if not incat then
 					widgets_cats[cat] = {wdata}
