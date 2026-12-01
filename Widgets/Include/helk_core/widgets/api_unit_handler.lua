@@ -401,7 +401,7 @@ local function GetPos(self, threshold, force) -- method of unit to get its posit
 		or not (self.isStructure and self.isKnown) and (pos.frame or -2) < currentFrame + (threshold or 0)
 	) then
 		pos.frame = currentFrame
-		local p1 = spGetUnitPosition(self.id)
+		local p1, p2, p3, p4, p5, p6 = spGetUnitPosition(self.id, true)
 		
 		if not p1 then
 			if not DEBUGGED[self.id] then
@@ -426,7 +426,7 @@ local function GetPos(self, threshold, force) -- method of unit to get its posit
 			end
 			-- error(   )
 		else
-			pos[1], pos[2], pos[3], pos[4], pos[5], pos[6] = spGetUnitPosition(self.id,true)
+			pos[1], pos[2], pos[3], pos[4], pos[5], pos[6] = p1, p2, p3, p4, p5, p6
 		end
 	end
 	return  pos[1], pos[2], pos[3], pos[4], pos[5], pos[6]
