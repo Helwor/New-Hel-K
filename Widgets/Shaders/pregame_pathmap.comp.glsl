@@ -19,7 +19,7 @@ uniform float force_update;
 
 #line 11021
 
-// const vec2 uvstep = off_step * invMapSize;
+// vec2 uvstep = off_step * invMapSize;
 ivec2 gridSize = ivec2(mapSize.x/16.0, mapSize.y/16.0);
 // const float texlod = 1.0;
 vec2 uvstep = off_step * invMapSize;
