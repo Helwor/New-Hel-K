@@ -19,11 +19,13 @@ end
 -- NOTE: unless rewriting cawidgets.lua there is no way to get this widget to be loaded first (it use VFS.DirList result as order and virtual files come first, then local widgets)
 	-- to make that widget getting loaded first among local widget, you need to put a dash or double A (caps) at first in the file name
 	-- Now fixed, using first original widget api_apm_stats to hijack the list of files to be loaded
+	-- Now improved using -helk_launcher.lua
 local Echo = Spring.Echo
 local f = WG.utilFuncs
 
 local debugging = false
 local tellTime = false
+local whDebug = true
 local Log
 local spGetTimer = Spring.GetTimer
 local spDiffTimers = Spring.DiffTimers
@@ -37,8 +39,23 @@ local newwidget
 
 local knownWidgets
 local oriEcho
+local HELK_DIR = f._G.HELK_DIR
+local function Virtual(path)
+	path = path:gsub('[\\/]', '/')
+	if path:sub(1, #HELK_DIR) == HELK_DIR then
+		return path:sub(#HELK_DIR + 1), true 
+	end
+	return path
+end
 
-local whDebug = true
+local function PathFor(filename, mode)
+	local vname = Virtual(filename)
+	local hpath = HELK_DIR .. vname     -- version locale : Hel-K si elle existe
+	if (mode == nil or mode == VFS.RAW or mode == VFS.RAW_FIRST) and VFS.oriFileExists(hpath, VFS.RAW) then
+		return hpath
+	end
+	return vname                         -- sinon l'éventuel fichier local d'origine
+end
 -- Echo("VFS.DirList is ", VFS.DirList,LUAUI_DIRNAME .. 'Config/ZK_order.lua')
 
 -- this trick to get the real widgetHandler at load time instead of init time
@@ -206,6 +223,9 @@ local function InstallElements(w)
 	w.realWidgetHandler = widgetHandler
 	w.WIDGET_DIRNAME = f.WIDGET_DIRNAME
 	w._G = f._G
+	w.HELK_DIR = f._G.HELK_DIR
+	w.Virtual = Virtual
+	w.PathFor = PathFor
 	w.vararg = f.vararg
 	w.Requires = f.Requires
 	w.COLORS = f.COLORS
@@ -527,7 +547,7 @@ local function Init(arg)
 				Echo(name .. ' has been loaded before.')
 			end
 			for i, w in ipairs(unsortedWidgets) do
-				local absfilename = w.whInfo.filename:gsub('[\\/]', '/')
+				local absfilename = Virtual(w.whInfo.filename:gsub('[\\/]', '/'))
 				loaded[absfilename] = w -- we memorize the loaded widget so we prevent cawidgets from loading them again for nothing
 				-- local name = names[i]
 				local name = w.whInfo.name
@@ -591,7 +611,7 @@ end
 
 -- Loading
 
-local function DetermineVFSMODE(_VFSMODE, filename, absfilename)
+local function DetermineVFSMODE(_VFSMODE, filename, absfilename, helk)
 	if WHInitPhase then
 		if specificMode[absfilename] then
 			-- set the wanted mode configured by setting
@@ -604,13 +624,17 @@ local function DetermineVFSMODE(_VFSMODE, filename, absfilename)
 			_VFSMODE = specificMode[absfilename]
 		end
 	end
+
 	if _VFSMODE and _VFSMODE == VFSMODE then
 		-- default same as specific, we ignore it
 		_VFSMODE = nil
 		specificMode[absfilename] = nil
 	end
 
-	
+	if helk and _VFSMODE and _VFSMODE ~= VFS.RAW and _VFSMODE ~= VFS.RAW_FIRST then
+		filename = absfilename -- un mode ZIP ne vise que l'ancienne adresse (vanilla)
+	end
+
 	if _VFSMODE then
 		local thismode = _VFSMODE
 		if _VFSMODE == VFS.RAW or _VFSMODE == VFS.RAW_ONLY then
@@ -636,29 +660,29 @@ local function DetermineVFSMODE(_VFSMODE, filename, absfilename)
 			Echo('Loading widget: ' .. filename ..' with specific mode', _VFSMODE)
 		end
 	end
-	return _VFSMODE
+	return _VFSMODE, filename
 end
 
 local count = 0
 local LOADING_PHASE = false
-function whLoadWidget(wh,filename, _VFSMODE)
+local shortmode = {
+	[VFS.GAME] = '[z]',
+	[VFS.ZIP] = '[z]',
+	[VFS.ZIP_FIRST] = '[zr]',
+	[VFS.RAW] = '[r]',
+	[VFS.RAW_FIRST] = '[rz]',
+}
+function whLoadWidget(wh, filename, _VFSMODE)
 	if not LOADING_PHASE then
 		LOADING_PHASE = true
 		Echo('--------------- Loading Phase -------------------')
 	end
-	-- if _VFSMODE ~= nil then
-	--     specificMode[filename] = _VFSMODE
-	-- elseif specificMode[filename] then
-	--     _VFSMODE = specificMode[filename]
-	--     Echo(filename, 'using specific mode',_VFSMODE)
-	-- end
 	newwidget = nil
 	count = count + 1
 	-- Echo('LOAD', filename, count)
 	crashedWidgets[filename] = nil
 
-	local absfilename = filename:gsub('[\\/]','/')
-
+	local absfilename = Virtual(filename:gsub('[\\/]','/'))
 	if loaded[absfilename] then 
 		Debug('Already loaded',filename)
 		-- FIX and optimization -- (PR of cawidgets.lua to remove duplicate files has been accepted)
@@ -672,10 +696,11 @@ function whLoadWidget(wh,filename, _VFSMODE)
 	else
 		Echo(('Loading %swidget: %-18s'):format(filename:find('^api_') and 'API ' or '', filename))
 	end
-
-	_VFSMODE = DetermineVFSMODE(_VFSMODE, filename, absfilename)
+	local _, helk = Virtual(filename)
+	local mode, loadname = DetermineVFSMODE(_VFSMODE, filename, absfilename, helk)
+	loadname = PathFor(loadname, mode)
 	local time = spGetTimer()
-	local w = oriLoadWidget(wh,filename, _VFSMODE) 
+	local w = oriLoadWidget(wh, loadname, mode) 
 	-- add .api in knownInfo of widget, for widget selector to know it and sort them accordingly
 	if newwidget and newwidget.GetInfo then
 		if newwidget.GetInfo().api then
@@ -689,7 +714,7 @@ function whLoadWidget(wh,filename, _VFSMODE)
 	time = spDiffTimers(spGetTimer(), time)
 	totalLoadTime = totalLoadTime + time
 	if time > 1.5 then
-		Echo((w and w.GetInfo and w.GetInfo().name or filename) .. ' took long to load !', time)
+		Echo((w and w.GetInfo and w.GetInfo().name or loadname) .. ' took long to load !', time)
 	end
 	local thiswidget = newwidget
 	newwidget = nil
@@ -825,7 +850,7 @@ function whRemoveWidget(wh,w)
 		Restore('whRemoveWidget')
 		return widgetHandler:RemoveWidget(widget)
 	end
-	local absfilename = w.whInfo.filename:gsub('[\\/]','/')
+	local absfilename = Virtual(w.whInfo.filename:gsub('[\\/]','/'))
 	loaded[absfilename] = nil
 
 
