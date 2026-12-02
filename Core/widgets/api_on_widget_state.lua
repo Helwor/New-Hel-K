@@ -40,19 +40,20 @@ local newwidget
 local knownWidgets
 local oriEcho
 local HELK_DIR = f._G.HELK_DIR
+local oriFileExists = VFS.oriFileExists
 local function Virtual(path)
 	path = path:gsub('[\\/]', '/')
 	if path:sub(1, #HELK_DIR) == HELK_DIR then
 		return path:sub(#HELK_DIR + 1), true, true
 	end
 
-	return path, false, VFS.FileExists(HELK_DIR .. path, VFS.RAW)
+	return path, false, oriFileExists(HELK_DIR .. path, VFS.RAW)
 end
 
 local function PathFor(filename, mode)
-	local vname = Virtual(filename)
+	local vname, helk, canHelk = Virtual(filename)
 	local hpath = HELK_DIR .. vname     -- version locale : Hel-K si elle existe
-	if (mode == nil or mode == VFS.RAW or mode == VFS.RAW_FIRST) and VFS.oriFileExists(hpath, VFS.RAW) then
+	if (mode == nil or mode == VFS.RAW or mode == VFS.RAW_FIRST) and oriFileExists(hpath, VFS.RAW) then
 		return hpath
 	end
 	return vname                         -- sinon l'éventuel fichier local d'origine
@@ -175,6 +176,9 @@ do -- WIP
 			--     return
 			-- else
 			if arg1:find('^Loaded A?P?I? ?widget:') then
+				if tellTime then
+					return -- already handled
+				end
 				return oriEcho( (arg1:gsub('Loaded', 'Initialized')) )
 			elseif arg1:find('^Failed to load: ') then
 				local basename, err = arg1:match(': (%S+)'), select(2, ...)
@@ -361,7 +365,7 @@ do -- since EPIC MENU will update the options values at init stage, we check it 
 	local file = LUAUI_DIRNAME .. "Config/ZK_data.lua"
 	local config = VFS.Include(file, nil, VFS.RAW_FIRST)
 	local epicConfig = config["EPIC Menu"].config
-	local myWidgetName = widget:GetInfo().name
+	local myWidgetName = widget:GetInfo().name:gsub(' ', '_')
 	local debugTime = epicConfig['epic_' .. myWidgetName .. '_debugTime']
 	if debugTime then
 		options.debugTime.value = true
