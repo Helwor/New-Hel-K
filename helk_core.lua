@@ -260,9 +260,9 @@ end
 -------- HEL-K INSTALLATION ----------
 --------------------------------------
 
-local helk_widgets = VFS.DirList(HELK_DIR .. 'LuaUI/Widgets', '*.lua', VFS.RAW)
+local helk_widgets = VFS.DirList(HELK_DIR .. WIDGETS_DIR, '*.lua', VFS.RAW)
 if not (helk_widgets and helk_widgets[1]) then
-	Echo(sig .. '[ERROR] No widgets found in ' .. HELK_DIR .. '. Installation aborted.')
+	Echo(sig .. '[ERROR] No widgets found in ' .. HELK_DIR .. WIDGETS_DIR .. '. Installation aborted.')
 	return
 end
 
