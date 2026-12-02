@@ -162,45 +162,42 @@ local Mix = function(...)
 end
 local yellow		= {1,1,0,1}
 local red 			= {1,0.1,0.1,1}
+local lightred		= {1,0.4,0.4,1}
+local lightblue		= {0.4,0.4,1,1}
+local lightgreen	= {0.4,1,0.4,1}
 local grey 			= {0.35,0.35,0.35,1}
 local black			= {0,0,0,1}
 local white			= {1,1,1,1}
 local green			= {0,1,0,1}
 local blue			= {0,0,1,1}
 local lime 			= {0.6,1,0,1}
-local blueteal		= {0.2,0.8,1,1}
+local blueteal		= {0.1,0.8,1,1}
+local blueviolet    = {0.4,0.6,1,1}
+local violet        = {0.8,0.2,1,1}
 local orange        = {1,0.5,0,1}
 
 local teal			= Mix(green, blueteal)
-local user_col		= lime
-local game_col 		= green
-local user_alt_col 		= blueteal -- has both user and game version and user version is loaded
-local game_alt_col 		= teal -- has both user and game version and game version is loaded
+-- adjust some crashed color
+
+
+local user_col		    = Mix(lightblue, lightblue, blueteal)
+local helk_col		    = Mix(blue, blueteal, blueteal)
+local game_col 		    = green
+local helk_alt_col 		= Mix(helk_col, helk_col, green) -- has both user and game version and user version is loaded
+local user_alt_col 		= Mix(user_col, user_col, green) -- helk- has both user and game version and user version is loaded
+local game_alt_col 		= Mix(game_col, game_col, user_col, lightblue, lightgreen, lightgreen) -- has both user and game version and game version is loaded
+local game_alt_helk_col = Mix(game_col, helk_col, green, green) -- has both user and game version and game version is loaded
 local greyer, darker, crashed = {}, {}, {}
 
-for i, col in ipairs({user_col, game_col, user_alt_col, game_alt_col}) do
-	darker[col] = Mix(col, black)
-	greyer[col] = Mix(Mix(col, grey, grey, grey, white, white))
-	crashed[col] = Mix(col, orange, orange, orange, orange, orange)
+for i, col in ipairs({helk_col, helk_alt_col, user_col, game_col, user_alt_col, game_alt_col, game_alt_helk_col}) do
+	darker[col]  = Mix(col, black)
+	greyer[col]  = Mix(col, grey, grey, grey, white, white)
+	crashed[col] = Mix(col, red, red)
 end
 -- adjust some crashed color
 crashed[game_col] = orange
 crashed[user_alt_col] = Mix(blueteal, red, red)
 crashed[game_alt_col] = Mix(blueteal, orange, red)
-
-local user_col		= Mix(blue, blueteal, blueteal)
-local game_col 		= green
-local user_alt_col 		= Mix(user_col, teal) -- has both user and game version and user version is loaded
-local game_alt_col 		= Mix(game_col, blueteal) -- has both user and game version and game version is loaded
-local greyer, darker, crashed = {}, {}, {}
-
-for i, col in ipairs({user_col, game_col, user_alt_col, game_alt_col}) do
-	darker[col] = Mix(col, black)
-	greyer[col] = Mix(Mix(col, grey, grey, grey, white, white))
-	crashed[col] = Mix(col, red, red)
-end
--- adjust some crashed color
-crashed[game_col] = orange
 -- crashed[user_alt_col] = Mix(user_alt_col, red, red)
 -- crashed[game_alt_col] = Mix(blueteal, orange, red)
 
@@ -448,9 +445,9 @@ local help_tooltip = table.concat({ -- chili bug: broke line by tooltip getting 
 	'Color Status and Actions:',
 	'-'  .. colorize('Categories', yellow) .. ' collapsable with '..colorize('LClick', red),
 	'-'  ..'(' .. colorize('Ctrl+LClick', red) .. ' to collapse all)',
-	'-'  .. colorize('Uniquely local widget', user_col),
-	'-'  .. colorize('Local version loaded', user_alt_col),
-	'-'  .. colorize('Game version loaded', game_alt_col),
+	'-'  .. colorize('Uniquely local widget', helk_col) .. colorize(' (non hel-k)', user_col),
+	'-'  .. colorize('Local version loaded', helk_alt_col) .. colorize(' (non hel-k)', user_alt_col),
+	'-'  .. colorize('Game version loaded', game_alt_helk_col) .. colorize(' (non hel-k)', game_alt_col),
 	'-'  .. colorize('Uniquely game widget', game_col),
 	'-'  .. 'Use '.. colorize('Ctrl+LClick', red) .. ' to switch version',
 	'-'  .. colorize('Shift+LClick', red) .. ' put the widget to ',
@@ -494,7 +491,7 @@ local function CheckWidget(widget, reverse)
 	local wcheck = widget_checks[name]
 	if wcheck then
 		local ki = widgetHandler.knownWidgets[name]
-		local vname, helk = Virtual(ki.filename)
+		local vname, helk, canHelk = Virtual(ki.filename)
 		local confData = widgetHandler.configData[name]
 		local useVanilla = not ki.fromZip and confData and confData.useVanilla
 		local isModVanilla = not ki.fromZip and VFS.FileExists(vname, VFS.ZIP_ONLY)
@@ -504,7 +501,10 @@ local function CheckWidget(widget, reverse)
 		local enabled = WidgetEnabled(name)
 		local isCrashed = not ki.active and enabled
 
-		local base_color = (isModVanilla and not useVanilla and user_alt_col or canBeMod and game_alt_col or userUnique and user_col or game_col)
+		local base_color = isModVanilla and not useVanilla and (helk and helk_alt_col or user_alt_col)
+			or canBeMod and (canHelk and game_alt_helk_col or game_alt_col)
+			or userUnique and (helk and helk_col or user_col)
+			or game_col
 		local color = ki.active and (
 				isSleeping and darker[base_color]
 				or base_color
