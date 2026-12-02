@@ -43,9 +43,10 @@ local HELK_DIR = f._G.HELK_DIR
 local function Virtual(path)
 	path = path:gsub('[\\/]', '/')
 	if path:sub(1, #HELK_DIR) == HELK_DIR then
-		return path:sub(#HELK_DIR + 1), true 
+		return path:sub(#HELK_DIR + 1), true, true
 	end
-	return path
+
+	return path, false, VFS.FileExists(HELK_DIR .. path, VFS.RAW)
 end
 
 local function PathFor(filename, mode)
