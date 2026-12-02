@@ -15,7 +15,7 @@ local Echo = Spring.Echo
 
 requirements = {
 	exists = {
-		[(WIDGET_DIRNAME or LUAUI_DIRNAME .. 'Widgets/') .. 'Include/helk_core/widgets/api_selection_handler.lua'] = {nil, nil, true}
+		['Hel-K/Core/widgets/api_selection_handler.lua'] = {nil, nil, true}
 	}
 }
 
