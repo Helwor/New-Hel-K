@@ -285,7 +285,6 @@ function widget:GameFrame(gf)
             -- Echo('got valid unit, rechecking in '..nround((nextFrame-gf)/30,0.5)..' seconds' )
         end -- no valid Units, we recheck in max 2 seconds
         -- then we set the target or correct the existing one
-
         for id,imp in pairs(impsToTreat) do
             -- NOTE: 
                 -- the target set override the attack command
@@ -560,7 +559,7 @@ function widget:Initialize()
     Units=WG.UnitsIDCard.units
     MyUnitsByDefID=WG.UnitsIDCard.mine.byDefID
     impalers = MyUnitsByDefID[impaler_defID]
-    Debug = f.CreateDebug(Debug,widget, options_path)
+    Debug = f.CreateDebug(Debug, widget, options_path)
     
     if WG.DrawUtils then
         DrawUtils = WG.DrawUtils
@@ -587,8 +586,8 @@ function widget:Shutdown()
     if widget.varDebug then
         widget.varDebug:Delete()
     end
---         for list in pairs(lists) do
---             gl.DeleteList(list)
---         end
+    -- for list in pairs(lists) do
+    --     gl.DeleteList(list)
+    -- end
 
 end
