@@ -47,7 +47,7 @@ local force_update = false
 local helk_path = 'Hel-K/' .. widget:GetInfo().name
 local weapRanges
 
-local buildRangeColor = {0, 0.75, 0, 0.25}
+local buildRangeColor = {0, 0.75, 0, 0.45}
 local buildRanges = {}
 for defID, def in pairs(UnitDefs) do
 	if def.canAssist and def.buildDistance then
@@ -240,11 +240,12 @@ do
 end
 local function DrawRangeCircle(unitID, x, y, z, i, range, rangeInfo, strengthIdx, color, use_ballistic, noYoff, debugMe)
 	local static = rangeInfo and rangeInfo.static
-	if --[[static or]] not use_ballistic or render_choice ~= 'ballistic_shader' then
+	if static or not use_ballistic or render_choice ~= 'ballistic_shader' then
 		RangeColor(strengthIdx, color, use_ballistic)
 	end
-	if not use_ballistic and not dbg and static then
+	if --[[not use_ballistic and]] not dbg and static then
 		local cached = lists[unitID .. '-' .. i .. (use_ballistic and 'b' or '')]
+		-- Echo("(noYoff and 0 or rangeInfo['offY' .. i]) is ", (noYoff and 0 or rangeInfo['offY' .. i]))
 		if not cached then
 			cached = gl.CreateList(
 				function()
@@ -263,9 +264,10 @@ local function DrawRangeCircle(unitID, x, y, z, i, range, rangeInfo, strengthIdx
 	elseif use_ballistic then
 		local wDef = rangeInfo['weaponDef' .. i]
 		if not rangeInfo.hasWaterWeapon or rangeInfo.hasOnlyWaterWeapon or wDef.waterWeapon == (y < 0) then
+
 			if render_choice == 'ballistic_shader'  then
 				-- Echo('debugMe:',noYoff, unitID, x, y  + (noYoff and 0 or rangeInfo['offY' .. i]) , z, range, rangeInfo['weaponDef' .. i], GetRangeColor(strengthIdx, color, use_ballistic))
-				WG.RenderRangeGL4(unitID, x, y  + (noYoff and 0 or rangeInfo['offY' .. i]) , z, range, wDef, GetRangeColor(strengthIdx, color, use_ballistic), force_update)
+				WG.RenderRangeGL4(unitID, x, y  + (noYoff and 0 or rangeInfo['offY' .. i]), z, range, wDef, GetRangeColor(strengthIdx, color, use_ballistic), force_update)
 			elseif render_choice == 'engine' then
 				glDrawGroundCircle(x, y  + (noYoff and 0 or rangeInfo['offY' .. i]), z, range, 40, 0, wDef.myGravity, wDef.id)
 			elseif render_choice ==	'ballistic' then
@@ -329,6 +331,7 @@ do
 		end
 	end
 end
+
 local function DrawComRanges(defID, units, color, isEnemy, use_ballistic, buildDistance, buildRangeColor)
 	for i, unitID in ipairs(units) do
 		local bx, by, bz, mx, my, mz, ax, ay, az = spGetUnitPosition(unitID, true , true)
@@ -387,6 +390,67 @@ local function DrawComRanges(defID, units, color, isEnemy, use_ballistic, buildD
 		end
 	end
 end
+
+local function DrawComRangesPairs(defID, units, color, isEnemy, use_ballistic, buildDistance, buildRangeColor)
+	for unitID in pairs(units) do
+		local bx, by, bz, mx, my, mz, ax, ay, az = spGetUnitPosition(unitID, true , true)
+		if bx then
+			local known = knownUnits[unitID]
+			local rangeInfo, idx1, range1, idx2, range2
+			if not known then
+				rangeInfo = weapRanges[defID]
+				weap1 = spGetUnitRulesParam(unitID, "comm_weapon_num_1")
+				range1 =  weap1 and spGetUnitWeaponState(unitID, weap1, "range")
+				idx1 = weap1 and GetRangeInfoIndex(rangeInfo, weap1)
+				weap2 = spGetUnitRulesParam(unitID, "comm_weapon_num_2")
+				range2 = weap2 and spGetUnitWeaponState(unitID, weap2, "range")
+				idx2 = weap2 and GetRangeInfoIndex(rangeInfo, weap2)
+				known = {
+					rangeInfo,
+					idx1,
+					range1,
+					idx2,
+					range2,
+				}
+				knownUnits[unitID] = known
+			else
+				reused = reused + 1
+				rangeInfo, idx1, range1, idx2, range2 = known[1], known[2], known[3], known[4], known[5]
+			end
+
+			if rangeInfo and range1 then
+				if idx1 then
+					if dbg then
+						Debug(defID, rangeInfo, range1, idx1, bx, bz, by, my, ay)
+						-- purely aimPoint from GetUnitPosition in black
+						DrawRangeCircle(unitID, ax, ay, az, idx1, range1, rangeInfo, 1, COLORS.black, use_ballistic, true)
+						for idx1, range1 in ipairs(rangeInfo) do
+							-- orange, get real position of aim pieces of every weapons, aim pieces being pre gathered and hard written
+							local wx, wy, wz = GetRealWeaponPos(unitID, rangeInfo['aimFromModel' .. idx1])
+							if wx then
+								DrawRangeCircle(unitID, wx, wy, wz, idx1, range1, rangeInfo, 1, COLORS.orange, use_ballistic, true)
+							end
+						end
+					end
+					if use_ballistic and diag(mx - bx, mz - bz) > 2.05  then -- cheap way to detect unit being inclined (bu aim point x,z can also be offset naturally without the unit beeing inclined)
+						ax, ay, az = TranslateOffY(bx, by, bz, mx, my, mz, rangeInfo['offY'..idx1])
+						DrawRangeCircle(unitID, ax, ay, az, idx1, range1, rangeInfo, 1, color, use_ballistic, true)
+					else
+						DrawRangeCircle(unitID, bx, by, bz, idx1, range1, rangeInfo, 1, color, use_ballistic)
+					end
+				end
+				if idx2 and not dbg then
+					DrawRangeCircle(unitID, bx, by, bz, idx2, range2, rangeInfo, 2, color, use_ballistic)
+				end
+			end
+			if buildDistance and buildDistance > 32 then
+				DrawRangeCircle(unitID, bx, by, bz, 1, buildDistance, false, 2, buildRangeColor, false, true)
+			end
+		end
+	end
+end
+
+
 -- ENGINE BUG : as of Feb 2026. The unit start aiming its weapon when the target is in reach of the weapon, the problem is that when it start aiming, the weapon move and then can become of reach.
 -- which results in a back and forth loop movement of the weapons
 -- Fix would be to test from the weapon's position when it's ready to shoot and not its current position
@@ -429,15 +493,62 @@ local function DrawUnitsRanges(defID, units, color, use_ballistic, buildDistance
 	end
 end
 
-local function DrawUnitTypeRanges(defID, units, use_ballistic, color, width, isEnemy)
+local function DrawUnitsRangesPairs(defID, units, color, use_ballistic, buildDistance, buildRangeColor)
+	local rangeInfo = weapRanges[defID]
+	if rangeInfo then
+		for unitID in pairs(units) do
+			local bx, by, bz, mx, my, mz, ax, ay, az = spGetUnitPosition(unitID, true , true)
+			if bx then
+				for idx, range in ipairs(rangeInfo) do
+					-- local weap = rangeInfo['weaponNum' .. idx]
+					if dbg then
+						Debug(defID, rangeInfo, range, idx, bx, bz, by, my, ay)
+						-- purely aimPoint from GetUnitPosition
+						DrawRangeCircle(unitID, ax, ay, az, idx, range, rangeInfo, 1, COLORS.black, use_ballistic, true)
+						for idx, range in ipairs(rangeInfo) do
+							-- orange, get real position of aim pieces of every weapons, aim pieces being gathered and hard written
+							local wx, wy, wz = GetRealWeaponPos(unitID, rangeInfo['aimFromModel' .. idx])
+							if wx then
+								DrawRangeCircle(unitID, wx, wy, wz, idx, range, rangeInfo, 1, COLORS.orange, use_ballistic, true)
+							end
+						end
+					end
+					if use_ballistic and diag(mx - bx, mz - bz) > 2.05  then -- imperfect but cheaper, unit is inclined (but aim point x,z can also be offset naturally without the unit beeing inclined)
+						ax, ay, az = TranslateOffY(bx, by, bz, mx, my, mz, rangeInfo['offY'..idx])
+						DrawRangeCircle(unitID, ax, ay, az, idx, range, rangeInfo, idx, color, use_ballistic, true)
+					else
+						DrawRangeCircle(unitID, bx, by, bz, idx, range, rangeInfo, idx, color, use_ballistic, false)
+					end
+					if dbg then -- that's enough of a spam, let's show only the first weapon
+						break
+					end
+				end
+				if buildDistance and buildDistance > 32 then
+					DrawRangeCircle(unitID, bx, by, bz, 1, buildDistance, false, 2, buildRangeColor, false, true)
+				end
+			end
+		end
+	end
+end
+
+
+local function DrawUnitTypeRanges(defID, units, use_ballistic, color, width, isEnemy, keyTable)
 	local buildDistance = buildRanges[defID]
 	if width then
 		glLineWidth(width)
 	end
-	if commDefIDs[defID] then -- Dynamic comm have different ranges and different weapons activated
-		DrawComRanges(defID, units, color, isEnemy, use_ballistic, buildDistance, buildRangeColor)
+	if keyTable then
+		if commDefIDs[defID] then -- Dynamic comm have different ranges and different weapons activated
+			DrawComRangesPairs(defID, units, color, isEnemy, use_ballistic, buildDistance, buildRangeColor)
+		else
+			DrawUnitsRangesPairs(defID, units, color, use_ballistic, buildDistance, buildRangeColor)
+		end
 	else
-		DrawUnitsRanges(defID, units, color, use_ballistic, buildDistance, buildRangeColor)
+		if commDefIDs[defID] then -- Dynamic comm have different ranges and different weapons activated
+			DrawComRanges(defID, units, color, isEnemy, use_ballistic, buildDistance, buildRangeColor)
+		else
+			DrawUnitsRanges(defID, units, color, use_ballistic, buildDistance, buildRangeColor)
+		end
 	end
 	if width then
 		glLineWidth(1)
