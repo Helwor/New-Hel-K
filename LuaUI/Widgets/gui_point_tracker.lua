@@ -55,6 +55,7 @@ local glScale        = gl.Scale
 local glRotate       = gl.Rotate
 
 local abs    = math.abs
+local min    = math.min
 local diag   = math.diag
 
 local GL_FRONT_AND_BACK = GL.FRONT_AND_BACK
@@ -199,9 +200,9 @@ function widget:DrawScreen() -- fix some ui like minimap being on top
 				end
 				local color = curr[1]
 				if expand_fact > 0 then
-					glColor(color[1], color[2], color[3], math.min(1, alpha) - expand_fact*0.75)
+					glColor(color[1], color[2], color[3], min(1, alpha) - expand_fact*0.75)
 				else
-					glColor(color[1], color[2], color[3], math.min(1, alpha))
+					glColor(color[1], color[2], color[3], min(1, alpha))
 				end
 			
 				glPolygonMode(GL_FRONT_AND_BACK, GL_LINE)
