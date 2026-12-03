@@ -550,7 +550,7 @@ function FacUI:New(defID, params)
 			if combo.win then
 				x, y = combo.win.x, combo.win.y
 			else
-				x, y = invite_x, invite_y + 100
+				x, y = obj.invite_x, obj.invite_y + 20
 			end
 			combo:DevelopInvite(x, y)
 			if FacUI.hasDevelopped > 1 then
@@ -561,7 +561,7 @@ function FacUI:New(defID, params)
 				end
 			end
 		else
-			obj:DevelopInvite(invite_x, invite_y + 100)
+			obj:DevelopInvite(obj.invite_x, obj.invite_y + 20)
 		end
 	end
 	return obj
@@ -1151,7 +1151,6 @@ end
 
 function FacUI:DrawInvite(x, y, icon)
 	x, y, icon = x or self.invite_x, y or self.invite_y, icon or self.icon
-	gl.DepthTest(true)
 	gl.DepthTest(GL.LEQUAL)
 	glPushMatrix()
 	local scale = WG.uiScale or 1
@@ -1165,7 +1164,6 @@ function FacUI:DrawInvite(x, y, icon)
 	glPopMatrix()
 	glColor(1, 1, 1, 1)
 	gl.DepthTest(false)
-	gl.DepthTest(GL.LEQUAL)
 end
 
 function FacUI:DevelopInvite(x, y)
@@ -1364,7 +1362,11 @@ function widget:Update(dt)
 	end
 	if not WG.panning then
 		if fake_command then
-			Spring.SetMouseCursor(fake_command)
+			if select(2, Spring.GetActiveCommand()) then
+				fake_command = false
+			else
+				Spring.SetMouseCursor(fake_command)
+			end
 		elseif allow_rightclick and FacUI.hasDevelopped > 0 then
 			local x, y = Spring.GetMouseState()
 			if not Screen0.hoveredControl then
@@ -1506,6 +1508,9 @@ function widget:CommandNotify(cmdID, params, options)
 				end
 			end
 		end
+	elseif fake_command then
+		fake_command = false
+		Spring.SetMouseCursor('none')
 	end
 end
 
