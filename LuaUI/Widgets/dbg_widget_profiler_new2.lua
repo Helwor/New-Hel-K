@@ -1061,7 +1061,7 @@ function Init()
 	vsx, vsy = Spring.Orig.GetViewGeometry()
 end
 
-function widget:GetViewSizes()
+function widget:ViewResize()
 	vsx, vsy = Spring.Orig.GetViewGeometry()
 end
 
@@ -1131,10 +1131,6 @@ function widget:Shutdown()
 	-- if not WATCHDOG_MODE then
 	-- 	widgetHandler:DisableWidget(widget:GetInfo().name)
 	-- end
-end
-
-function widget:ViewResizes(_vsx, _vsy)
-	vsx, vsy = _vsx, _vsy
 end
 
 local buttonSize = 30
