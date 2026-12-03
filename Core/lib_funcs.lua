@@ -12341,7 +12341,12 @@ end
 function renewfuncs() -- reload from source and update
 	Echo('renewing utilFuncs...')
 	local copy = function(t) local t2 = {} for k,v in pairs(t) do t2[k] = v end return t2 end
-	WG.utilFuncs = VFS.Include("Core/lib_funcs.lua", copy(getfenv(widget.GetInfo)) )
+	Echo('ok')
+	local f = = VFS.Include(_G.HELK_DIR .. _G.CORE_SUB_DIR .. "lib_funcs.lua", copy(getfenv(widget.GetInfo)) )
+	WG.utilFuncs = f
+	for name, w in pairs(widgetHandler.knownWidgets) do
+		w.f = f
+	end
 end
 widgetHandler.actionHandler:RemoveAction(widget, 'renewfuncs')
 widgetHandler.actionHandler:AddAction(widget, 'renewfuncs', renewfuncs, nil, 't')
