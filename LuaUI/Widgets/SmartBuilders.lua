@@ -2699,30 +2699,38 @@ function widget:GameFrame(frame)
 				for id, unit in pairs(Units) do
 					if (unit.isMine or unit.isAllied) and not (unit.isCon or unit.isComm) then
 						local x, y, z = GetUnitPos(id,15)
-						t[id] = {x,y,z}
+						if x then
+							t[id] = {x,y,z}
+						end
 					end
 				end
 			else
 				local n = 0
 				for id, unit in pairs(Units) do
 					if (unit.isMine or unit.isAllied) and not (unit.isCon or unit.isComm) then
-						n = n + 1
 						local x, _, z = GetUnitPos(id,15)
-						t[n] = {id, x, z}
+						if x then
+							n = n + 1
+							t[n] = {id, x, z}
+						end
 					end
 				end
 				t.n = n
 			end
 			if debugCluster then
-				time1 = spDiffTimers(spGetTimer(),time1)
+				time1 = spDiffTimers(spGetTimer(), time1)
 				time2 = spGetTimer()
 			end
 			if next(t) then
 				local noise
-				if old then
-					myClusters, noise = WG.DBSCAN_clusterOLD(t,cfg.cluster_range,cfg.min_cluster_size)
+				if not t[1] then
+					myCluster = {}
 				else
-					myClusters, noise = WG.DBSCAN_cluster3(t,cfg.cluster_range,cfg.min_cluster_size)
+					if old then
+						myClusters, noise = WG.DBSCAN_clusterOLD(t, cfg.cluster_range, cfg.min_cluster_size)
+					else
+						myClusters, noise = WG.DBSCAN_cluster3(t, cfg.cluster_range, cfg.min_cluster_size)
+					end
 				end
 				for i,cluster in ipairs(myClusters) do
 					local totalx,totalz, cnt = 0, 0, cluster.n or #cluster
