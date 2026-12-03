@@ -282,16 +282,16 @@ for _, realpath in ipairs(helk_widgets) do
 		Echo(sig .. 'WARN ! Unexpected path from DirList: ' .. realpath, 'file won\'t be loaded')
 	else
 		local idx = existsInList[realpath:sub(preflen + 1)]
-		if idx then
-			if idx > this_widget_index then
-				-- Echo(sig .. 'Local widget ' .. widgetFiles[idx] .. ' will be replaced by the Hel-K Version')
-				nReplaced = nReplaced + 1
-				widgetFiles[idx] = realpath       -- modded vanilla
+		if not realpath:find(this_widget_pat) then
+			if idx then
+				if idx > this_widget_index then
+					-- Echo(sig .. 'Local widget ' .. widgetFiles[idx] .. ' will be replaced by the Hel-K Version')
+					nReplaced = nReplaced + 1
+					widgetFiles[idx] = realpath       -- modded vanilla
+				else
+					Echo(sig .. 'WARN ! Local widget ' .. widgetFiles[idx] .. ' has already been loaded and WON\'T be replaced by Hel-K version')
+				end
 			else
-				Echo(sig .. 'WARN ! Local widget ' .. widgetFiles[idx] .. ' has already been loaded and WON\'T be replaced by Hel-K version')
-			end
-		else
-			if not realpath:find(this_widget_pat) then
 				newHelk[#newHelk + 1] = realpath  -- own helk widget
 			end
 		end
