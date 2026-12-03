@@ -31,12 +31,13 @@ end
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
-local math_acos  = math.acos
-local math_pi    = math.pi
-local math_cos   = math.cos
-local math_sin   = math.sin
-local math_abs   = math.abs
-local rad_con    = 180 / math_pi
+local math_acos    = math.acos
+local math_pi      = math.pi
+local math_cos     = math.cos
+local math_sin     = math.sin
+local math_abs     = math.abs
+local math_bit_and = math.bit_and
+local rad_con      = 180 / math_pi
 
 local GL_KEEP                   = 0x1E00
 local GL_REPLACE                = 0x1E01
