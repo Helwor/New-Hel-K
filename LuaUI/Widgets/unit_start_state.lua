@@ -1039,7 +1039,7 @@ local function addUnit(defName, path)
 			type = 'number',
 			value = overkillPrevention,
 			min = 0,
-			max = OVERKILL_STATES - 1,
+			max = (OVERKILL_STATES or 1) - 1, -- HOT FIX for Future Wars
 			step = 1,
 			path = path,
 			tooltipFunction = tooltipFunc.overkill_prevention,
