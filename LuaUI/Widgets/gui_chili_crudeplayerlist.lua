@@ -65,10 +65,7 @@ local function GetColorChar(colorTable)
 	return string.char(255,col[1],col[2],col[3])
 end
 local function coloredString(str,color)
-	return '\255'
-		.. string.char(max(color[1]*255, 1))
-		.. string.char(max(color[2]*255, 1))
-		.. string.char(max(color[3]*255, 1))
+	return string.char(255, max(color[1]*255, 1), max(color[2]*255, 1), max(color[3]*255, 1))
 		.. str
 		.. '\008'
 end
