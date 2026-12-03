@@ -226,6 +226,8 @@ local setHeight = false
 local setLassoHeight = false
 local terraform_type = 0 -- 1 = level, 2 = raise, 3 = smooth, 4 = ramp, 5 = restore, 6 = bump
 local alt_raise = false
+local snapped = false
+
 local commandMap = {
 	CMD_LEVEL,
 	CMD_RAISE,
@@ -440,6 +442,7 @@ local function completelyStopCommand()
 	presetTerraLevelToCursor = false
 	volumeSelection = 0
 	alt_raise = false
+	snapped = false
 	currentlyActiveCommand = false
 	spSetActiveCommand(nil)
 	originalCommandGiven = false
@@ -1190,6 +1193,8 @@ local function snapToHeight(heightArray, snapHeight, arrayCount)
 	return smallestIndex, smallest
 end
 
+
+
 function widget:MousePress(mx, my, button)
 	local screen0 = WG.Chili.Screen0
 
@@ -1502,7 +1507,6 @@ local function CheckPlacingRectangle(self)
 		buildToGive.needGameFrame = false
 	end
 end
-local snapped = false
 local presetOverride = false
 function widget:Update(dt)
 	if buildingPress and buildingPress.frame then
