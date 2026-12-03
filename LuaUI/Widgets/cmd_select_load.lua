@@ -27,7 +27,7 @@ local noSelectNeeded    = true
 --
 
 
-local customCmds = VFS.Include("LuaRules/Configs/customcmds.lua")
+
 
 
 local CMD_MOVE                  = CMD.MOVE
@@ -43,16 +43,13 @@ local CMD_MANUALFIRE            = CMD.MANUALFIRE
 
 local CMD_OPT_SHIFT             = CMD.OPT_SHIFT
 local CMD_OPT_RIGHT             = CMD.OPT_RIGHT
-local CMD_OPT_ALT				= CMD.OPT_ALT
+local CMD_OPT_ALT               = CMD.OPT_ALT
 
-local CMD_LOADUNITS_SELECTED	= customCmds.LOADUNITS_SELECTED
-local CMD_ONECLICK_WEAPON       = customCmds.ONECLICK_WEAPON
-local CMD_RAW_BUILD				= customCmds.RAW_BUILD
-local CMD_RAW_MOVE				= customCmds.RAW_MOVE
-local CMD_JUMP					= customCmds.JUMP
-
-
-customCmds = nil
+local CMD_LOADUNITS_SELECTED    = Spring.Utilities.CMD.LOADUNITS_SELECTED
+local CMD_ONECLICK_WEAPON       = Spring.Utilities.CMD.ONECLICK_WEAPON
+local CMD_RAW_BUILD             = Spring.Utilities.CMD.RAW_BUILD
+local CMD_RAW_MOVE              = Spring.Utilities.CMD.RAW_MOVE
+local CMD_JUMP                  = Spring.Utilities.CMD.JUMP
 
 local UseHungarian, SpiralSquare
 
