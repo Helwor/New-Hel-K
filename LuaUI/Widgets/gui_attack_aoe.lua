@@ -117,8 +117,8 @@ local sumoAoE = WeaponDefNames.jumpsumo_landing.damageAreaOfEffect
 local sumoEE = WeaponDefNames.jumpsumo_landing.edgeEffectiveness
 
 local detrimentDefID = UnitDefNames.striderdetriment.id
-local detrimentLandingAoE = WeaponDefNames.striderdetriment_landing.damageAreaOfEffect
-local detrimentLandingEE = WeaponDefNames.striderdetriment_landing.edgeEffectiveness
+local detrimentLandingAoE = (WeaponDefNames.striderdetriment_landing or {}).damageAreaOfEffect or 0 -- HOTFIX for Future Wars
+local detrimentLandingEE = (WeaponDefNames.striderdetriment_landing or {}).edgeEffectiveness or 0
 
 
 local lobsterDefID = UnitDefNames['amphlaunch'].id
