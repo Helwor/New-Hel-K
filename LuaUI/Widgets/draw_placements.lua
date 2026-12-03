@@ -819,6 +819,7 @@ local overlapped = {}
 
 
 
+
 local GetClosestAvailableMex
 
 do
@@ -894,6 +895,26 @@ local specs = {
 		self.n = 0
 	end,
 }
+
+local sortedFlag = false
+local function CheckSorted(tag)
+	if sortedFlag then return end
+	local prevr = 0
+	for k = 1, #specs do
+		local r = specs[k].r or 0                -- certains specs [1] n'ont pas de r
+		if r < prevr then
+			sortedFlag = true
+			local t = {}
+			for i = 1, #specs do t[i] = specs[i].r or '-' end
+			Echo('SPECS DESORDONNES', tag, '#rail', #rail, 'processed', rail.processed, 'r:', table.concat(t, ','))
+			Echo(debug.traceback('', 2))
+			return
+		end
+		prevr = r
+	end
+end
+
+
 local mexes = specs.mexes
 
 local connectedTo={}
@@ -3140,6 +3161,7 @@ local function PoseSpecialOnRail()
 		end
 		lastRail=irail
 	end
+	CheckSorted('PoseSpecialOnRail')
 	rail.processed = railLen
 	specs.n = n
 	return
@@ -3184,6 +3206,8 @@ local function PoseOnRail()
 			end
 		end
 	end
+	CheckSorted('PoseOnRail')
+
 	rail.processed = rail.n
 	specs.n = n
 	return
@@ -3790,6 +3814,7 @@ do
 				end
 				REMOTE = false
 			-- end
+			CheckSorted('REMOTE')
 		end
 
 		-- Echo("rail.processed, #rail is ", rail.processed, #rail)
@@ -3915,6 +3940,16 @@ do
 		prev.rail = rail[railn]
 		if rail.processed > railn then 
 			rail.processed = railn
+		end
+		for k = #specs, 1, -1 do                 -- specs triés par r croissant
+			local s = specs[k]
+			if s.r > railn then
+				Spring.PlaySoundFile(LUAUI_DIRNAME .. 'Sounds/buildbar_add.wav', 0.95, 'ui')
+				Echo('SPEC R OUT OF ORDER', k, s.r, '->', railn, 'processed', rail.processed, 'REMOTE', tostring(REMOTE))
+				Echo(debug.traceback('', 2))     -- qui a appelé NormalizeRail
+				break
+				-- s.r = railn
+			end
 		end
 		rail.n = railn
 		-- Echo('<-- processed:', rail.processed, 'railn', rail.n)
@@ -5480,7 +5515,21 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 	-- i-rail/cursor, i-rail/last placement, i-rail/last rail and last rail/cursor
 	-- in order to erase the rail when cursor going backward
 	-- note: rail.processed can differ from railLen if we used recursion and not using updateRailMM
+	local function setBit(n, i)
+		local p = 2^i
+		return n - (n % (2*p) - n % p) + p
+	end
+
+	local function getBit(n, i)
+		local p = 2^i
+		return n % (2*p) >= p
+	end
 	local processed
+	local removedSpecs = 0
+	local removedRails = 0
+	local removeType = 0
+	local cancelled
+
 	if dstatus ~='paint_farm' and rail.processed == railLen and (not locked or clock() - locked > 0.3) then
 		local x, y, z = unpack(rail[railLen])
 		local factor = Cam.relDist
@@ -5497,10 +5546,9 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 			lasPx, lasPz = lasP[1], lasP[2]
 			lasP_To_Cur = (lasPx - px)^2 + (lasPz - pz)^2 
 		end
-
 		if llasP and llasP_To_Cur < prev.llasP_To_Cur and prev.llasP_To_Cur < factor then
 			-- if the mouse is getting closer from the second last placement and the last distance checked is < cam dist threshold
-			local cancelled = false
+			cancelled = false
 			for i = railLen, llasP.r + 1, -1 do
 				-- remove railpoints after last placement until current rail point 
 				if special then
@@ -5511,6 +5559,8 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 					end
 				end
 				rail[i] = nil
+				removedRails = removedRails + 1
+				removeType = setBit(removeType, 1)
 			end
 			-- if cancelled then
 			-- 	Echo('CANCELLED', math.round(os.clock()))
@@ -5520,25 +5570,36 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 			-- 	'lasP.r', lasP.r,
 			-- 	 cancelled and (rail[cancelled].mex and 'mex' or rail[cancelled].connect and 'connect') or ''
 			-- )
-			railLen = cancelled or llasP.r
-			processed = llasP.r
-			if not cancelled or cancelled < lasP.r then
-			-- delete the last placement, second last become last
-				if cancelled then
-					-- Points = {}
-					-- Points[#Points + 1] = {color = color.white, size = 30, unpack(rail[processed])}	
+			-- end
+			if cancelled and cancelled > lasP.r then
+				railLen = cancelled
+				processed = cancelled
+			else
+				if cancelled and cancelled > llasP.r then
+					railLen = cancelled
+					processed = cancelled
+				else
+					railLen = llasP.r
+					processed = llasP.r
 				end
-				lasP = llasP
+
+			-- delete the last placement, second last become last
+				-- if cancelled then
+				-- 	Points = {}
+				-- 	Points[#Points + 1] = {color = color.white, size = 30, unpack(rail[processed])}	
+				-- end
 				if special then
 					UpdateMexes(lasPx, lasPz, 'remove', specsLen)
 				end
+				lasP = llasP
+				lasPx, lasPz = llasPx, llasPz
+				lasP_To_Cur = llasP_To_Cur
 				
 				specs[specsLen] = nil
 				specsLen = specsLen - 1
+				removedSpecs = removedSpecs + 1
+				removeType = setBit(removeType, 2)
 				TestBuild('forget extra')
-				if cancelled and cancelled < lasP.r then
-					processed = lasP.r -- case it can be connected, let the last rail point be reprocessed
-				end
 				if special then 
 					allGrids = {} 
 					for i = 1, specsLen do
@@ -5548,14 +5609,12 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 					end
 				end
 				-- update variables...
-				lasPx, lasPz = llasPx, llasPz
-				lasP_To_Cur = llasP_To_Cur
 				llasP = specs[specsLen - 1]
 				if llasP then
 					llasPx, llasPz = llasP[1], llasP[2]
 					llasP_To_Cur = (llasPx-px)^2 + (llasPz-pz)^2 
 				else
-					llasP_To_Cur = false
+					llasP_To_Cur = nil
 				end
 			end
 
@@ -5565,11 +5624,13 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 			for i = lasP.r + 1, railLen do
 				-- delete rails after the last placement
 				rail[i] = nil
+				removedRails = removedRails + 1
+				removeType = setBit(removeType, 4)
 			end
 			railLen = lasP.r
 			processed = railLen
 			-- Echo('delete 2')
-		else			
+		else
 			-- removing rail by distance of the cursor from a variable number of last rail points (depending on zoom)
 			local lasRx, lasRy, lasRz = unpack(rail[railLen])
 
@@ -5594,6 +5655,8 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 						if  ri_To_Cur < ri_To_LasR or specsLen == 1 and railLen < 8 and lasP_To_Cur < ri_To_LasP then
 							rail[railLen] = nil
 							railLen = railLen - 1
+							removedRails = removedRails + 1
+							removeType = setBit(removeType, 8)
 							if not processed or railLen < processed then
 								processed = railLen
 							end
@@ -5605,6 +5668,8 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 								end
 								specs[specsLen] = nil
 								specsLen = specsLen - 1
+								removedSpecs = removedSpecs + 1
+								removeType = setBit(removeType, 16)
 								TestBuild('forget extra')
 								lasP = llasP
 								if lasP and lasP.r > 1 then
@@ -5631,10 +5696,10 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 										llasPx, llasPz = llasP[1], llasP[2]
 										llasP_To_Cur = (llasPx-px)^2 + (llasPz-pz)^2 
 									else
-										llasP_To_Cur = false
+										llasP_To_Cur = nil
 									end
 								else
-									lasP_To_Cur = false
+									lasP_To_Cur = nil
 								end
 							end
 						end
@@ -5653,7 +5718,29 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 	-- 	,specs.n~=specsLen and (lasP and lasP.r)
 	-- 	, railLen
 	-- )
-
+	if false then
+		local t = {}
+		for i = 1, #specs do t[i] = specs[i].r or '-' end
+		local specsR = table.concat(t, ',')
+		if not rail[2] then
+			Echo('-------------')
+		end
+		Echo(
+			'breakdown',
+			'rem rails', removedRails,
+			'rem specs', removedSpecs,
+			'type', (getBit(removeType, 1) and 'A' or '')
+				..(getBit(removeType, 2) and 'B' or '')
+				..(getBit(removeType, 4) and 'C' or '')
+				..(getBit(removeType, 8) and 'D' or '')
+				..(getBit(removeType, 16) and 'E' or ''),
+			'cancelled', cancelled,
+			'REMOTE', tostring(REMOTE), 'railLen', railLen,
+			processed, UPDATE_RAIL and rail.processed, specs.n ~= specsLen and (lasP and lasP.r),
+			railLen, #rail, 'r: '..specsR
+		)
+	end
+	CheckSorted('MouseMove')
 	rail.processed = processed 
 						or UPDATE_RAIL and rail.processed
 						or specs.n ~= specsLen and (lasP and lasP.r)
@@ -5680,7 +5767,6 @@ function widget:MouseMove(x, y, _, _, button, recursion, realPos)
 	-- 	Echo('end recur processed:', rail.processed)
 	-- 	RECUREND = false
 	-- end
-
 	if opt.update_rail_MM then
 		UpdateRail()
 	else
