@@ -120,10 +120,13 @@ local DRAW_NAME_COMMANDS = {
 }
 
 local DYNAMIC_COMMANDS = {
-	[CMD_ONECLICK_WEAPON] = true,
+	[CMD_ONECLICK_WEAPON or 1e8] = true, -- HOTFIX for Future Wars
 	[CMD.MANUALFIRE] = true,
-	[CMD_AIR_MANUALFIRE] = true,
+	[CMD_AIR_MANUALFIRE or 1e8] = true, -- HOTFIX for Future Wars
 }
+
+local CMD_MORPH = CMD_MORPH or 1e8 -- HOTFIX for Future Wars
+local CMD_MORPH_STOP = CMD_MORPH_STOP or 1e8 -- HOTFIX for Future Wars
 
 local REMOVE_TAG_FRAMES = 180 -- Game frames between reseting the tag removal table.
 
@@ -1822,10 +1825,9 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 		SetText(textConfig.queue.name, count)
 	end
 	externalFunctionsAndData.UpdateProMode = UpdateProMode
-	function externalFunctionsAndData.SetCommand(command, overrideCmdID, notGlobal)
+	function externalFunctionsAndData.SetCommand(command, overrideCmdID, notGlobal, dbg)
 		-- If overrideCmdID is negative then command can be nil.
 		local newCmdID = overrideCmdID or command.id
-
 		externalFunctionsAndData.SetSelection(false)
 		externalFunctionsAndData.SetBuildQueueCount(nil)
 		-- Update stockpile progress
@@ -1836,7 +1838,6 @@ local function GetButton(parent, name, selectionIndex, x, y, xStr, yStr, width, 
 		isStateCommand = command and (command.type == CMDTYPE.ICON_MODE and #command.params > 1)
 
 		local state = isStateCommand and (((WG.GetOverriddenState and WG.GetOverriddenState(newCmdID)) or command.params[1]) + 1)
-
 		if cmdID == newCmdID then
 			if isStateCommand then
 				local displayConfig = GetDisplayConfig(cmdID, command)
@@ -2036,16 +2037,15 @@ local function GetButtonPanel(parent, name, rows, columns, vertical, generalButt
 			buttonLayout = buttonLayoutOverride[x][y].buttonLayoutConfig
 			isStructure = buttonLayoutOverride[x][y].isStructure
 		end
-		
+
 		newButton = GetButton(parent, name .. "_".. x .. "_" .. y, selectionIndex, x, y, xStr, yStr, width, height, buttonLayout, isStructure, onClick)
-		
 		buttonList[#buttonList + 1] = newButton
 		if gridMap and gridEnabled then
 			newButton.UpdateGridHotkey(gridMap, override and override.gridMap)
 		end
 		
 		buttons[x][y] = newButton
-		
+
 		return newButton
 	end
 	
