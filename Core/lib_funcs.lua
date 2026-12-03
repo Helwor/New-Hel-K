@@ -6,7 +6,9 @@
 -- now registering only what we need from widget env before we change environment, aswell will quicken access
 
 --
-
+if WG.utilFuncs then
+	return WG.utilFuncs
+end
 local _timer = Spring.GetTimer()
 
 
