@@ -5,11 +5,11 @@ function widget:GetInfo() return {
 	date    = "May 12, 2008",
 	license = "GNU GPL, v2 or later",
 	layer   = -1338,
-	enabled = true
+	enabled = true,
 } end
 local requirements = {
 	exists = {
-		[WIDGET_DIRNAME .. 'Include/helk_core.lua'] = {VFS.RAW},
+		[HELK_DIR .. 'helk_core.lua'] = {VFS.RAW},
 	}
 }
 local Cam
