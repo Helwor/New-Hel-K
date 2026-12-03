@@ -31,6 +31,7 @@ local spGetUnitDefID            = Spring.GetUnitDefID
 
 local spGetUnitCurrentCommand   = Spring.GetUnitCurrentCommand
 
+local terraunitDefID = (UnitDefNames['terraunit'] or {}).id
 
 local canRepairDefID = {}
 for defID, def in pairs(UnitDefs) do
@@ -50,14 +51,19 @@ local EMPTY_TABLE = {}
 
 local myTeamID = Spring.GetMyTeamID()
 
-local uds = UnitDefs
+-- local uds = UnitDefs
 
-local CMD_LEVEL,CMD_RAW_BUILD,CMD_REPAIR,CMD_REMOVE,CMD_INSERT,CMD_STOP=39736,31110,40,2,1,0
+local CMD_LEVEL = Spring.Utilities.CMD.LEVEL
+local CMD_RAW_BUILD = Spring.Utilities.CMD.RAW_BUILD
+local CMD_REPAIR = CMD.REPAIR
+local CMD_REMOVE = CMD.REMOVE
+local CMD_INSERT = CMD.INSERT
+local CMD_STOP = CMD.STOP
 local CMD_OPT_ALT, CMD_OPT_SHIFT = CMD.OPT_ALT, CMD.OPT_SHIFT
 
 
 local map = setmetatable({},{__index=function(self,k,v)  self[k]={}  return self[k] end})
-local builders=setmetatable({},{__index=function(self,k,v)  self[k]={}  return self[k] end})
+local builders = setmetatable({},{__index=function(self,k,v)  self[k]={}  return self[k] end})
 local cons = {}
 local levelTags = {}
 local repairing = {}
@@ -154,9 +160,9 @@ end
 function widget:UnitCommand(conID, defID, teamID, cmd, cmdParams, opts, cmdTag, playerID, fromSynced, fromLua)
 
     if not next(terras,nil) then return end
-    local inserting = cmd==CMD_INSERT
+    local inserting = cmd == CMD_INSERT
     local actualCmd = inserting and cmdParams[2] or cmd
-    if actualCmd==CMD_STOP then
+    if actualCmd == CMD_STOP then
         if builders[conID] then DetachBuilderFromAll(conID,true) end
         return
     end
@@ -254,13 +260,13 @@ function widget:UnitCommand(conID, defID, teamID, cmd, cmdParams, opts, cmdTag, 
 end
 
 function widget:UnitTaken(id, unitDefID, teamID)
-    if teamID~=myTeamID then return end
+    if teamID ~= myTeamID then return end
     if not builders[id] then return end
     DetachBuilderFromAll(id,true)
 end
 
 function widget:UnitDestroyed(id, unitDefID, teamID)
-    if teamID~=myTeamID then return end
+    if teamID ~= myTeamID then return end
     if builders[id] then
         DetachBuilderFromAll(id,true)
         return
@@ -276,7 +282,7 @@ end
 
 function widget:UnitCreated(id, defID, teamID,builderID)
     --if uds[unitDefID].name=='terraunit' then Debug('terra created: '..id) end
-    if teamID~=myTeamID or uds[defID].name~='terraunit' then return end
+    if teamID ~= myTeamID or defID ~= terraunitDefID then return end
     currentTerra = New(id)
     getLevelTags=true
 end
@@ -286,7 +292,7 @@ function widget:Update()
         for conID in pairs(cons) do
             -- Echo("conID is ", conID)
             for i,order in ipairs(spGetCommandQueue(conID,-1)) do
-                if order.id==CMD_LEVEL and not levelTags[order.tag] then
+                if order.id == CMD_LEVEL and not levelTags[order.tag] then
                     local x,_,z = unpack(order.params)
                     local terra = map[x][z]
                     -- Echo("terra? is ", terra)
@@ -308,16 +314,25 @@ end
 
 
 function widget:CommandsChanged()
-    cons={}
-    for i,id in ipairs(spGetSelectedUnits()) do
+    cons = {}
+    for i, id in ipairs(spGetSelectedUnits()) do
         if canRepairDefID[spGetUnitDefID(id)] then
-            cons[id]=true
+            cons[id] = true
         end
     end
 end
 function widget:Initialize()
-    if Spring.GetSpectatingState() or Spring.IsReplay() then
-        Spring.Echo(widget:GetInfo().name..' disabled for spectators')
+    local disabled
+    if not terraunitDefID then
+        disabled = 'disabled, terraunit doesn\'t exists.'
+        return
+    elseif Spring.GetSpectatingState() or Spring.IsReplay() then
+        disabled = 'disabled for spectators'
+        return
+    end
+    if disabled then
+        Spring.Echo(widget:GetInfo().name..' '..disabled)
+        widget.status = disabled
         widgetHandler:RemoveWidget(self)
         return
     end
