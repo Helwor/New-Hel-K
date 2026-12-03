@@ -12339,9 +12339,7 @@ end
 -- Make update /renewfuncs action
 
 function renewfuncs() -- reload from source and update
-	Echo('renewing utilFuncs...')
 	local copy = function(t) local t2 = {} for k,v in pairs(t) do t2[k] = v end return t2 end
-	Echo('ok')
 	local f = = VFS.Include(_G.HELK_DIR .. _G.CORE_SUB_DIR .. "lib_funcs.lua", copy(getfenv(widget.GetInfo)) )
 	WG.utilFuncs = f
 	for name, w in pairs(widgetHandler.knownWidgets) do
