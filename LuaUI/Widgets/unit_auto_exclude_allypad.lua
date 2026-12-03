@@ -35,7 +35,7 @@ end
 
 
 
-local CMD_EXCLUDE_PAD = VFS.Include("LuaRules/Configs/customcmds.lua").EXCLUDE_PAD
+local CMD_EXCLUDE_PAD = Spring.Utilities.CMD.EXCLUDE_PAD
 
 -- speed up
 local tobool = Spring.Utilities.tobool
@@ -110,10 +110,11 @@ local updateMyAircraft = false
 
 local function UpdatePad(padID, bool, teamID, from)
 	if myAircraftID then
-		if IsExcluded(padID) ~= bool then
+		if IsExcluded(padID) ~= bool and bool == not not next(myPads) then
 			if DEBUG then
 				Echo((from or '')..(IsExcluded(padID) and 'Une' or 'E')..'xcluding '..((teamID and teamID or spGetUnitTeam(padID)) == myTeam and 'Own' or 'Ally')..' Pad '..padID..'.')
 			end
+
 			spGiveOrderToUnit(myAircraftID, CMD_EXCLUDE_PAD, padID, 0)
 		elseif DEBUG then
 			Echo((from or '')..((teamID and teamID or spGetUnitTeam(padID)) == myTeam and 'Own' or 'Ally')..' Pad '..padID.. ' is already ' .. (IsExcluded(padID) and 'Une' or 'E')..'xcluded '..'.')
