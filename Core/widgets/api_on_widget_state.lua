@@ -229,6 +229,7 @@ local function InstallElements(w)
 	w.WIDGET_DIRNAME = f.WIDGET_DIRNAME
 	w._G = f._G
 	w.HELK_DIR = f._G.HELK_DIR
+	w.CORE_SUB_DIR = f._G.CORE_SUB_DIR
 	w.Virtual = Virtual
 	w.PathFor = PathFor
 	w.vararg = f.vararg
