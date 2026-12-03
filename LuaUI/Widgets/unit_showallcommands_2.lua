@@ -52,6 +52,9 @@ local glCallList    = gl.CallList
 local glDeleteList  = gl.DeleteList
 local GL_LINES      = GL.LINES
 
+local diag = math.diag
+
+
 -- Constans
 local TARGET_NONE = 0
 local TARGET_GROUND = 1
@@ -315,7 +318,7 @@ local drawline = function(x,y,z, x2, y2, z2)
 	glVertex(x,y,z)
 	glVertex(x2,y2,z2)
 end
-local function DrawUnitTarget(unitID,useCache)
+local function DrawUnitTarget(unitID, useCache)
 	if not unitID then
 		return
 	end
@@ -336,7 +339,7 @@ local function DrawUnitTarget(unitID,useCache)
 			_,_,_,x,y,z = spGetUnitPosition(unitID,true)
 		end
 		if fireTowards then
-			local dist = ((x - tx)^2 + (y - ty)^2 + (z - tz)^2) ^0.5
+			local dist = diag(x - tx, y - ty, z - tz)
 			if dist < fireTowards then
 				glColor(1, 0.8, 0, setTargetAlpha)
 				glBeginEnd(GL_LINES,drawline, x,y,z, tx, ty, tz)
@@ -497,9 +500,7 @@ function widget:UnitCreated(unitID, unitDefID, teamID)
 end
 
 function widget:UnitGiven(unitID, unitDefID, teamID, oldTeamID)
-	if spectating and (teamID ~= gaiaTeamID or includeNeutral)
-	or teamID == myTeamID 
-	then
+	if teamID == myTeamID or spectating and (teamID ~= gaiaTeamID or includeNeutral) then
 		AddUnit(unitID, unitDefID)
 	elseif spAreTeamsAllied(myTeamID, teamID) then
 		if includeAllies then
