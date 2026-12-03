@@ -57,7 +57,7 @@ local SMOOTH_FLOOR = 15 -- minimum smoothing allowed in absolute value
 local cfg = {
 	active = false,
 	updateRate = 19,-- number of frames between update
-	drawDebug = true,
+	drawDebug = false,
 	speedDebug = false,
 }
 options_path = 'Hel-K/' .. widget:GetInfo().name
