@@ -20,7 +20,7 @@ local dynamic = false
 local TIMEOUT = 5
 local CELL = 1000
 local BLINK = 0.4
-local frame_size = 25
+local frame_size = 27
 local now = Spring.GetGameSeconds()
 local events = {}
 local function NewEvent(x, z)
@@ -40,7 +40,7 @@ end
 local space = 0.2 -- space left at middle (out of 0.5)
 local wide = 0.4 -- wide, right angle head at 0.5
 local thick = 0.15 -- thickness max 0.5 - space for right angle tail
-local arrow_heads_vert = { --  anti clockwise triangles, can be culled front
+local arrow_heads_vert = { --  anti clockwise triangles, can be culled back
 	---- bottom left
 	-- leftmost
 	{v = {-space, -space, 0}}, -- head
