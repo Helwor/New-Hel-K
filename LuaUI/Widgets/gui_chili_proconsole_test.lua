@@ -1309,12 +1309,12 @@ local function MessageIsChatInfo(arg)
 end
 
 local function hideMessage(msgtype)
-	return msgtype == 'userinfo'
-		or hideSpec and msgtype == "spec_to_everyone" -- can only hide spec when playing
+	return hideSpec and msgtype == "spec_to_everyone" -- can only hide spec when playing
 		or hideAlly and msgtype == "player_to_allies"
 		or hidePoint and msgtype == "point"
 		or hideLabel and msgtype == "label"
 		or hideLog and msgtype == 'other' and not MessageIsChatInfo(msg.argument)
+		or msgtype == 'userinfo'
 end
 
 
