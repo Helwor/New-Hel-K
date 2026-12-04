@@ -7,21 +7,66 @@ function widget:GetInfo()
 		license = "GNU GPL v2 or later",
 		layer   = -1e36, -- currently layer does matter only for the callins order, but maybe in the future, a preloading of the getinfo will order the loading of widgets
 		alwaysStart = true,
-		enabled = true
+		enabled = true,
+		handler = true,
 	}
 end
 local Echo = Spring.Echo
-local sig = '[Hel-K Launcher]: '
 
+local sig = '['..widget.GetInfo().name..']: '
+local initialized = false
+options_path = widget.GetInfo().name
+options = {
+	active = {
+		name = 'Active',
+		desc = 'Toggling will reload immediately LuaUI',
+		type = 'bool',
+		value = true,
+		OnChange = function(self)
+			if initialized then
+				Spring.SendCommands('luaui reload')
+			end
+		end
+	}
+}
+
+
+
+
+function widget:Update()
+	initialized = true
+	widgetHandler:RemoveWidgetCallIn('Update', widget)
+end
+
+
+local CONFIG_FILENAME    = LUAUI_DIRNAME .. 'Config/ZK_data.lua'
+if VFS.FileExists(CONFIG_FILENAME) then 
+	local cadata = VFS.Include(CONFIG_FILENAME)
+	local epicConf = cadata and cadata['EPIC Menu'] and cadata['EPIC Menu'].config
+	if epicConf and options.active then
+		local key = 'epic_' .. widget.GetInfo().name:gsub(' ', '_') .. '_active'
+		if epicConf[key] == false then
+			Echo(sig..'User disabled Hel-K, installation cancelled.')
+			return
+		end
+	end
+end
 
 if WG.utilFuncs then
-	Echo(sig .. 'Hel-K is already installed. Shutting down.')
+	Echo(sig .. 'Hel-K is already installed at '..tostring(HELK_DIR)..'.')
 	widget.status = 'Hel-K Detected at ' .. tostring(HELK_DIR) .. ' and successfully installed.'
-	return true
+	return
 end
+---------------------
 VFS.FileExists = VFS.oriFileExists or VFS.FileExists
 VFS.LoadFile   = VFS.oriLoadFile   or VFS.LoadFile
 VFS.Include    = VFS.oriInclude    or VFS.Include
+
+---------------------
+-- Check if user have disabled it
+
+
+
 
 local function IsZKGame()
 	local matching = function(v)
@@ -35,6 +80,10 @@ local function IsZKGame()
 		modinfo = ok and type(res) == 'table' and res
 	end
 	if modinfo then
+		Echo('[GAME MOD]:')
+		for k, v in pairs(modinfo) do
+			Echo('\t'..tostring(k).. ' = ' .. tostring(v))
+		end
 		local keys = {
 			name = true,
 			shortname = true,
