@@ -385,7 +385,7 @@ VFS.Include = function(filepath, env, mode, ...)
 	return oriInclude(filepath, env, mode, ...)
 end
 
-Echo(sig .. 'VFS.FileExists, VFS.LoadFile, VFS.Include has been wrapped to access Hel-K files')
+Echo(sig .. 'VFS.FileExists, VFS.LoadFile, VFS.Include have been wrapped to access Hel-K files')
 
 -------------------------------------------
 
@@ -402,9 +402,8 @@ oriInclude(HELK_CORE_DIR .. "addon_handler_pong.lua")
 
 local InstallCallIn = oriInclude(HELK_CORE_DIR .. "callin_installer.lua")
 InstallCallIn('DrawBuildSquare', true, false, 'defID', 'x', 'z', 'facing', 'statuses')
+
 oriInclude(HELK_CORE_DIR .. "keycodes.lua")
-
-
 oriInclude(HELK_CORE_DIR .. "lib_funcs.lua", copy(getfenv()) )
 f = WG.utilFuncs
 
