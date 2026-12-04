@@ -233,7 +233,7 @@ function Install-File($src, $dst, $label, $repoRel, $showCommits) {
     if (-not (Test-Path -LiteralPath $dst)) {
         if (-not $DryRun) {
             [IO.Directory]::CreateDirectory((Split-Path -Parent $dst)) | Out-Null
-            [IO.File]::Copy($src, $dst, $true)
+            Copy-File $src $dst
         }
         Say "NEW:     $label" 'Green'
         if ($showCommits) { Show-LastCommit $repoRel }
@@ -245,7 +245,7 @@ function Install-File($src, $dst, $label, $repoRel, $showCommits) {
     while (Test-Path -LiteralPath ($dst + '.backup' + $n)) { $n++ }
     if (-not $DryRun) {
         [IO.File]::Move($dst, ($dst + '.backup' + $n))
-        [IO.File]::Copy-File($src, $dst)
+        Copy-File $src $dst
     }
     Say "UPDATED: $label (backup $n)" 'Yellow'
     if ($showCommits) { Show-CommitsSince $repoRel $localDate }
