@@ -399,6 +399,9 @@ oriInclude(HELK_CORE_DIR .. "addon_handler_cmd_insertwidget.lua")
 oriInclude(HELK_CORE_DIR .. "addon_handler_sleep_wake.lua")
 oriInclude(HELK_CORE_DIR .. "addon_handler_console_catcher.lua")
 oriInclude(HELK_CORE_DIR .. "addon_handler_pong.lua")
+
+local InstallCallIn = oriInclude(HELK_CORE_DIR .. "callin_installer.lua")
+InstallCallIn('DrawBuildSquare', true, false, 'defID', 'x', 'z', 'facing', 'statuses')
 oriInclude(HELK_CORE_DIR .. "keycodes.lua")
 
 
