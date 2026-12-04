@@ -241,5 +241,4 @@ function widget:Shutdown()
 		window3:Dispose()
 		window3 = nil
 	end
-	Echo(f.GetCalledLine(9))
 end
