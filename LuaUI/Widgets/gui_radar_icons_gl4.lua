@@ -186,7 +186,7 @@ vec4 IconColor()
 
 local worldVS = commonVS .. [[
 uniform sampler2D heightTex;
-
+uniform float gscale;
 float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightmap square
 {
 	vec2 sq = clamp(xz, vec2(0.0), mapSize.xy) / 8.0;
@@ -215,7 +215,8 @@ void main()
 	float h = GroundHeight(pos.xz);
 	pos.y = max(pos.y, h);
 	float dist = min(8000.0, length(cameraViewInv[3].xyz - pos));
-	float scale = params.x * 0.4 * sqrt(dist);
+	float rgscale = sqrt(gscale);
+	float scale = params.x * 0.4 * sqrt(dist * gscale) * rgscale;
 	pos.y = max(pos.y, h + scale);
 	vec3 world = pos + cameraViewInv[0].xyz * (corner.x * scale) + cameraViewInv[1].xyz * (corner.y * scale);
 	gl_Position = cameraViewProj * vec4(world, 1.0);
@@ -686,6 +687,10 @@ function widget:DrawWorld()
 	if count == 0 then
 		return
 	end
+	local scale = Spring.GetConfigInt('UnitIconsAsUI', 0) == 1 and Spring.GetConfigFloat('UnitIconScaleUI', 0) or 1
+	if scale ~= 1 then
+		scale = math.max(1, scale * 0.9)
+	end
 	local exact = not options.smooth.value
 	gl.DepthTest(false)
 	gl.DepthMask(false)
@@ -699,6 +704,7 @@ function widget:DrawWorld()
 	radarVBO:BindBufferRange(RADAR_BINDING)
 	iconShader:Activate()
 	iconShader:SetUniform("exactMode", exact and 1 or 0)
+	iconShader:SetUniform("gscale", scale)
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	iconShader:Deactivate()
 	radarVBO:UnbindBufferRange(RADAR_BINDING)
@@ -838,7 +844,7 @@ function widget:Initialize()
 		vertex = worldVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0, heightTex = 1},
-		uniformFloat = {exactMode = 0},
+		uniformFloat = {exactMode = 0, gscale = 1},
 	}, "Radar Icons GL4")
 	minimapShader = LuaShader({
 		vertex = minimapVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
