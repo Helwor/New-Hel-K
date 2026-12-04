@@ -122,7 +122,7 @@ local localEnv = {
 	select = select, -- only used because since idk when, loadstring chunk now inherit from current env (!)
 	KEYSYMS = KEYSYMS,
 	KEYCODES = KEYCODES,
-	pairs = pairs,
+	pairs = pairs, -- newly added since crash of VFS.Include(LUAUI_DIRNAME .. "Configs/icontypes.lua") in latest ZK version (lacking pairs)
 } 
 
 setfenv(1, localEnv) -- setting from now on this localEnv as our current global, keeping only what has been declared as local
