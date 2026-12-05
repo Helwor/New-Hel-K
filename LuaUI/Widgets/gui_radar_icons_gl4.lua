@@ -26,6 +26,8 @@ local spGetMyTeamID         = Spring.GetMyTeamID
 local spGetDrawFrame        = Spring.GetDrawFrame
 local spValidUnitID         = Spring.ValidUnitID
 
+local ICON_DIST_MULT = 750 -- multiplier of the squared distance to guess if engine will draw icon
+
 local LOS_INLOS = 1
 local LOS_INRADAR = 2
 local HEADING_TO_RAD = math.pi / 32768
@@ -96,7 +98,7 @@ local selectedUnits = {}
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
 
 options_path = 'Settings/Graphics/Unit Visibility/Radar Icons'
-options_order = {'smooth', 'custom_fov_fix'}
+options_order = {'smooth', 'custom_fov_fix', 'brighter_los'}
 options = {
 	smooth = {
 		name = 'Smooth icon edges',
@@ -110,6 +112,14 @@ options = {
 		desc = 'Fix to keep proper scale when using custom Field Of View',
 		type = 'bool',
 		value = true,
+		noHotkey = true,
+	},
+	brighter_los = {
+		name = 'Brighter icons in LoS',
+		type = 'number',
+		update_on_the_fly = true,
+		min = 1, max = 1.5, step = 0.01,
+		value = 1.065,
 		noHotkey = true,
 	},
 }
@@ -193,10 +203,15 @@ vec4 IconColor()
 
 local worldVS = commonVS .. [[
 uniform sampler2D heightTex;
-uniform float gscale;
+uniform float unitIconsAsUI;
 uniform float fov;
+uniform float maxFixedScale;
+uniform float iconSqDist;
+uniform float brighterLos;
 
 float fovRatio = fov / 45.0;
+float simFrame = timeInfo.x + timeInfo.w;
+vec3 camPos = cameraViewInv[3].xyz;
 
 float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightmap square
 {
@@ -218,22 +233,36 @@ float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightm
 void main()
 {
 	float kind = params.w;
-	if (kind < 0.5 || kind > 2.5 || (kind < 1.5 && (uni[instData.y].composite & 128u) == 0u)) {
-		Cull();
-		return;
+	if (kind < 0.5 || kind > 2.5) { // hidden or ghost
+		Cull(); return;
 	}
+	// SUniformsBuffer u = uni[instData.y]; // not better or maybe a little worse
+	uint uidx = instData.y;
+	float buildprogress = uni[uidx].userDefined[0].x * (1.0 - step(1.5, kind));
+	float building = step(0.0001, buildprogress);
 	vec3 pos = UnitPos();
+	float notLos   = step(1.5, kind);
+
+	float showIcon = notLos + float((uni[uidx].composite >> 7u) & 1u); // + 1 if flagged as icon
+	if (unitIconsAsUI == 1.0) { // free branch
+		// ENGINE (BUG?) WORKAROUND in mode unitIconsAsUI, units are not flagged as icon when in construction, we calculate ourselves
+		vec3 d = pos - camPos;
+		showIcon += building * step(iconSqDist, dot(d, d));
+	}
+	if (showIcon < 0.5) { Cull(); return; }
+
 	float h = GroundHeight(pos.xz);
 	pos.y = max(pos.y, h);
-	vec3 camPos = cameraViewInv[3].xyz;
+	vec3 d = pos - camPos;
+
 	float scale;
-	if (gscale == 1.0) {
-		float dist = min(8000.0, (length(camPos - pos) * fovRatio));
-		scale = params.x * 0.4 * sqrt(dist);
-	} else {
-		float depth = dot(pos - camPos, -cameraViewInv[2].xyz) * (fovRatio); // profondeur le long de l'axe de visée
+	if (unitIconsAsUI == 1.0) { // free branch
+		float depth = dot(d, -cameraViewInv[2].xyz) * (fovRatio); // profondeur le long de l'axe de visée
 		depth = min(20000.0, depth);
-		scale = params.x * 0.004 * depth * gscale;
+		scale = params.x * 0.004 * depth * maxFixedScale;
+	} else {
+		float dist = min(8000.0, (length(d) * fovRatio));
+		scale = params.x * 0.4 * sqrt(dist);
 	}
 
 
@@ -241,13 +270,11 @@ void main()
 	vec3 world = pos + cameraViewInv[0].xyz * (corner.x * scale) + cameraViewInv[1].xyz * (corner.y * scale);
 	gl_Position = cameraViewProj * vec4(world, 1.0);
 	vUV = IconUV();
+
+	float flashBuild = mix(1.0, (sin(simFrame * 0.24) + 1.0) * 0.15 + 0.7, building);
+	float losBoost = mix(brighterLos, 1.0, notLos); 
 	vColor = IconColor();
-	
-	float buildprogress = uni[instData.y].userDefined[0].x;
-	if (buildprogress > 0) {
-		float simFrame = (timeInfo.x + timeInfo.w);
-		vColor = vColor * mix(1.0, ((sin(simFrame * 0.24) + 1.0) * 0.15 + 0.7), min(1.0, buildprogress*1000.0));
-	}
+	vColor.rgb *= losBoost * flashBuild;
 }
 ]]
 
@@ -342,8 +369,10 @@ end
 
 local function RecoverUnitIcon(unitID)
 	local unitDefID = Spring.GetUnitDefID(unitID)
-	local name = (unitDefID and originalIcon[unitDefID] or 'default')
-	Echo('recover', unitID, name)
+	local name = (unitDefID and originalIcon[unitDefID])
+	if not name and unitDefID then
+		name = (UnitDefs[unitDefID].iconType or 'default'):gsub('_hidden', '')
+	end
 	Spring.SetUnitIcon(unitID, name)
 end
 
@@ -367,7 +396,7 @@ local function RestoreEngineIcons()
 	for unitDefID, name in pairs(originalIcon) do
 		Spring.SetUnitDefIcon(unitDefID, name)
 	end
-	for unitID in pairs(slotOf) do
+	for _, unitID in ipairs(Spring.GetAllUnits()) do
 		RecoverUnitIcon(unitID)
 	end
 end
@@ -706,11 +735,6 @@ function widget:DrawWorld()
 	if count == 0 then
 		return
 	end
-	local scale = 1
-	if Spring.GetConfigInt('UnitIconsAsUI', 0) == 1 then
-		scale = Spring.GetConfigFloat('UnitIconScaleUI', 1)
-		scale = math.max(1, 1 + (scale - 1) * 0.45)
-	end
 	local fov = 45
 	if options.custom_fov_fix.value then
 		fov = Spring.GetCameraFOV()
@@ -728,7 +752,23 @@ function widget:DrawWorld()
 	radarVBO:BindBufferRange(RADAR_BINDING)
 	iconShader:Activate()
 	iconShader:SetUniform("exactMode", exact and 1 or 0)
-	iconShader:SetUniform("gscale", scale)
+
+	local unitIconsAsUI = Spring.GetConfigInt('UnitIconsAsUI', 0)
+
+	iconShader:SetUniform("unitIconsAsUI", unitIconsAsUI)
+	iconShader:SetUniform("brighterLos", options.brighter_los.value)
+	if unitIconsAsUI == 1 then
+		local scale = Spring.GetConfigFloat('UnitIconScaleUI', 1)
+		scale = math.max(1, 1 + (scale - 1) * 0.45)
+		-- ENGINE BUG: units in construction are not flagged as icon in UnitIconsAsUI mode
+		-- we have to check it ourselves
+		local iconDist = Spring.GetConfigInt("UnitIconDist", 200)
+		local iconSqDist = iconDist * iconDist * ICON_DIST_MULT
+
+		iconShader:SetUniform("maxFixedScale", scale)
+		iconShader:SetUniform("iconSqDist", iconSqDist)
+
+	end
 	iconShader:SetUniform("fov", fov)
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	iconShader:Deactivate()
@@ -869,7 +909,7 @@ function widget:Initialize()
 		vertex = worldVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0, heightTex = 1},
-		uniformFloat = {exactMode = 0, gscale = 1, fov = 45,},
+		uniformFloat = {exactMode = 0, unitIconsAsUI = 0, fov = 45, maxFixedScale = 1, iconSqDist = 0, brighterLos = 1},
 	}, "Radar Icons GL4")
 	minimapShader = LuaShader({
 		vertex = minimapVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
