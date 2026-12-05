@@ -96,11 +96,18 @@ local selectedUnits = {}
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
 
 options_path = 'Settings/Graphics/Unit Visibility/Radar Icons'
-options_order = {'smooth'}
+options_order = {'smooth', 'custom_fov_fix'}
 options = {
 	smooth = {
 		name = 'Smooth icon edges',
 		desc = 'Blend the edges of unit icons. Off draws hard edges, like the engine icons without anti-aliasing.',
+		type = 'bool',
+		value = true,
+		noHotkey = true,
+	},
+	custom_fov_fix = {
+		name = 'Maintain icon size with custom FOV',
+		desc = 'Fix to keep proper scale when using custom Field Of View',
 		type = 'bool',
 		value = true,
 		noHotkey = true,
@@ -187,6 +194,10 @@ vec4 IconColor()
 local worldVS = commonVS .. [[
 uniform sampler2D heightTex;
 uniform float gscale;
+uniform float fov;
+
+float fovRatio = fov / 45.0;
+
 float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightmap square
 {
 	vec2 sq = clamp(xz, vec2(0.0), mapSize.xy) / 8.0;
@@ -214,9 +225,18 @@ void main()
 	vec3 pos = UnitPos();
 	float h = GroundHeight(pos.xz);
 	pos.y = max(pos.y, h);
-	float dist = min(8000.0, length(cameraViewInv[3].xyz - pos));
-	float rgscale = sqrt(gscale);
-	float scale = params.x * 0.4 * sqrt(dist * gscale) * rgscale;
+	vec3 camPos = cameraViewInv[3].xyz;
+	float scale;
+	if (gscale == 1.0) {
+		float dist = min(8000.0, (length(camPos - pos) * fovRatio));
+		scale = params.x * 0.4 * sqrt(dist);
+	} else {
+		float depth = dot(pos - camPos, -cameraViewInv[2].xyz) * (fovRatio); // profondeur le long de l'axe de visée
+		depth = min(20000.0, depth);
+		scale = params.x * 0.004 * depth * gscale;
+	}
+
+
 	pos.y = max(pos.y, h + scale);
 	vec3 world = pos + cameraViewInv[0].xyz * (corner.x * scale) + cameraViewInv[1].xyz * (corner.y * scale);
 	gl_Position = cameraViewProj * vec4(world, 1.0);
@@ -316,14 +336,14 @@ end
 
 local function HideUnitIcon(unitID)
 	local unitDefID = Spring.GetUnitDefID(unitID)
-	local name_hidden = (unitDefID and UnitDefs[unitDefID].iconType or 'default'):gsub('_hidden', '') .. '_hidden'
-	Echo('hide', unitID, name_hidden)
+	local name_hidden = (unitDefID and originalIcon[unitDefID] or 'default') .. '_hidden'
 	Spring.SetUnitIcon(unitID, name_hidden)
 end
 
 local function RecoverUnitIcon(unitID)
 	local unitDefID = Spring.GetUnitDefID(unitID)
-	local name = (unitDefID and UnitDefs[unitDefID].iconType or 'default'):gsub('_hidden', '')
+	local name = (unitDefID and originalIcon[unitDefID] or 'default')
+	Echo('recover', unitID, name)
 	Spring.SetUnitIcon(unitID, name)
 end
 
@@ -338,7 +358,6 @@ local function HideEngineIcons()
 	for unitDefID, name in pairs(originalIcon) do
 		Spring.SetUnitDefIcon(unitDefID, name .. "_hidden")
 	end
-	local units = Spring.GetAllUnits()
 	for _, unitID in ipairs(Spring.GetAllUnits()) do
 		HideUnitIcon(unitID)
 	end
@@ -687,9 +706,14 @@ function widget:DrawWorld()
 	if count == 0 then
 		return
 	end
-	local scale = Spring.GetConfigInt('UnitIconsAsUI', 0) == 1 and Spring.GetConfigFloat('UnitIconScaleUI', 0) or 1
-	if scale ~= 1 then
-		scale = math.max(1, scale * 0.9)
+	local scale = 1
+	if Spring.GetConfigInt('UnitIconsAsUI', 0) == 1 then
+		scale = Spring.GetConfigFloat('UnitIconScaleUI', 1)
+		scale = math.max(1, 1 + (scale - 1) * 0.45)
+	end
+	local fov = 45
+	if options.custom_fov_fix.value then
+		fov = Spring.GetCameraFOV()
 	end
 	local exact = not options.smooth.value
 	gl.DepthTest(false)
@@ -705,6 +729,7 @@ function widget:DrawWorld()
 	iconShader:Activate()
 	iconShader:SetUniform("exactMode", exact and 1 or 0)
 	iconShader:SetUniform("gscale", scale)
+	iconShader:SetUniform("fov", fov)
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	iconShader:Deactivate()
 	radarVBO:UnbindBufferRange(RADAR_BINDING)
@@ -844,7 +869,7 @@ function widget:Initialize()
 		vertex = worldVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0, heightTex = 1},
-		uniformFloat = {exactMode = 0, gscale = 1},
+		uniformFloat = {exactMode = 0, gscale = 1, fov = 45,},
 	}, "Radar Icons GL4")
 	minimapShader = LuaShader({
 		vertex = minimapVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
