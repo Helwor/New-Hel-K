@@ -1324,12 +1324,11 @@ local function Evaluate(type, id, engineCmd)
 			for i, id in ipairs(minesByDist) do
 				if id ~= s.moddedSelect then
 					unitToGuard = id
-					Echo('set unit to guard', id, math.round(os.clock()%1000))
 					break
 				end
 			end
 			if not unitToGuard then
-				if traced and traced ~= s.moddedSelect then
+				if traced and traced ~= s.moddedSelect and not isEnemy then
 					unitToGuard = traced
 				end
 			end
