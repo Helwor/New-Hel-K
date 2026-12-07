@@ -105,7 +105,7 @@ local spGetUnitPosition			= Spring.GetUnitPosition
 --local spuGetUnitCanBuild		= Spring.Utilities.GetUnitCanBuild -- (id, defID to build)
 local spGetUnitCurrentCommand	= Spring.GetUnitCurrentCommand
 local spIsAboveMiniMap			= Spring.IsAboveMiniMap
-
+local spSetEngineBuildSquareRendering = Spring.SetEngineBuildSquareRendering
 
 
 
@@ -3302,6 +3302,14 @@ end
 widget.Process = Process
 
 
+
+function widget:DrawBuildSquare(unitDefID, x, z, facing, statuses)
+	if spSetEngineBuildSquareRendering then
+		spSetEngineBuildSquareRendering(x == pointX and z == pointZ and spGetGroundHeight(x,z) == pointY)
+	end
+end
+
+
 function widget:Update(dt)
 	-- time = time + dt
 	-- if g.testGround==nil then
@@ -3331,7 +3339,7 @@ function widget:Update(dt)
 		-- Echo("batch is ", sum)
 
 	end
-	WG.placementX, WG.placementY, WG.placementZ = pointX, pointY, pointZ
+
 	local wasLeftClick, wasRightClick = leftClick, rightClick
 	alt,ctrl,meta,shift = spGetModKeyState()
 
@@ -3448,6 +3456,7 @@ function widget:Update(dt)
 	end
 
 	Process(mx, my, update)
+	WG.placementX, WG.placementY, WG.placementZ = pointX, pointY, pointZ
 	update = false
 end
 local EraseOverlap

@@ -8,7 +8,7 @@ function widget:GetInfo()
 		version   = "v1",
 		date      = "2019",
 		license   = "GNU GPL, v2 or later",
-		layer     = 999, -- after PBH
+		layer     = 999, -- after PBH (rendering callins are reversed)
 		enabled   = true, -- disabled by default until I find why some user have huge lag with it (quiet error spam probably)
 	}
 end
@@ -294,10 +294,6 @@ local scrollY = 0
 local terraPrev_path = 'Hel-K/' .. widget:GetInfo().name
 
 
-local function CalcCost(layers)
-end
-
-
 ---------- DYNAMIC OPTION PANEL SYSTEM
 
 -- create a starting string with the desired color, convert decimal color to string color
@@ -307,7 +303,7 @@ local function ColStr(color)
 		n = round(n)
 		return n == 0 and 1 or n
 	end
-   return table.concat({char(255), char(round(color[1]*255)), char(round(color[2]*255)), char(round(color[3]*255))})
+   return char(255, round(color[1]*255), round(color[2]*255), round(color[3]*255))
 end
 
 -- Find out the option panel if it's visible and retain it's scrolling position for refreshing it dynamically when options are changed
@@ -2992,6 +2988,7 @@ local function DrawSlope(layers)
 		for i, face in ipairs(elevFaces) do
 			glBeginEnd(GL.POLYGON, MaskVertices , face)
 		end
+		glDepthTest(GL.LEQUAL)
 		glDepthTest(false)
 		glDepthMask(false)
 	end
@@ -3352,10 +3349,8 @@ local function DrawSlope(layers)
 		glDepthMask(false)
 	end
 
-
 	glColor(1, 1, 1, 1)
 	glDepthTest(GL.LEQUAL)
-	glDepthTest(false);
 	uniShader:Deactivate()
 end
 
