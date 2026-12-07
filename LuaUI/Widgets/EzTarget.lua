@@ -178,6 +178,13 @@ local Debug = { -- default values
 --     ,debugVar =         {'ctrl','alt','V'}  
 -- }
 debugVars = {'V',v,'has',selContext,'S',s, 'CF2', cf2}
+options = {
+	dummy = {
+		name = 'Dummy',
+		type = 'bool',
+		OnChange = function(self) end,
+	}
+}
 -------------
 
 
@@ -1085,8 +1092,8 @@ local function Evaluate(type, id, engineCmd)
 			isMine = unit.isMine
 			isEnemy = not (isMine or isAllied)
 			onSelf = isMine and not sel[2] and (
-				traced == sel[1]
-				and s.moddedSelect == (sel[1] or nil) -- new: don't consider onSelf anymore if the real closest is not self
+				not s.moddedSelect and traced == sel[1]
+				or s.moddedSelect == (sel[1] or nil) -- new: don't consider onSelf anymore if the real closest is not self
 			)
 
 			local defID = unit.defID
@@ -1103,9 +1110,6 @@ local function Evaluate(type, id, engineCmd)
 			return v.moddedCmd
 		end
 	end
-
-
-
 	-- if not v.defaultTarget and v.noHelperTarget and not wantSelect then
 	--     reset()
 	--     return v.cmdOverride
@@ -1298,7 +1302,6 @@ local function Evaluate(type, id, engineCmd)
 	end
 
 	----- managing behaviours with alt that doesnt require active command
-
 	if alt then
 		if selContext.hasControllableRepairer then
 			if opt.findBuilderToGuard then
@@ -1318,11 +1321,21 @@ local function Evaluate(type, id, engineCmd)
 			end
 		end
 		if not builderToGuard and not canTransport and opt.findUnitToGuard then
-			unitToGuard = minesByDist[1]
+			for i, id in ipairs(minesByDist) do
+				if id ~= s.moddedSelect then
+					unitToGuard = id
+					Echo('set unit to guard', id, math.round(os.clock()%1000))
+					break
+				end
+			end
+			if not unitToGuard then
+				if traced and traced ~= s.moddedSelect then
+					unitToGuard = traced
+				end
+			end
 			if unitToGuard then
 				v.moddedTarget = unitToGuard
 				SetColor(unitToGuard, yellow)
-
 			end
 		end
 
@@ -1449,7 +1462,6 @@ local function Evaluate(type, id, engineCmd)
 	-- 		return v.moddedCmd
 	-- 	end
 	-- end
-
 	v.moddedCmd = (v.moddedTarget or v.defaultTarget) and (
 			(builderToGuard or unitToGuard) and CMD_GUARD
 			or padToRearm and CMD_REARM
@@ -1458,6 +1470,7 @@ local function Evaluate(type, id, engineCmd)
 			or not (isAllied or isMine) and commandMap['Attack'] and CMD_ATTACK
 			or engineCmd == CMD_GUARD and v.defaultTarget and (
 				v.moddedTarget and CMD_ATTACK
+				or alt and not onSelf and CMD_GUARD
 				or CMD_RAW_MOVE
 			)
 		)
@@ -1468,7 +1481,6 @@ local function Evaluate(type, id, engineCmd)
 				or onSelf and engineCmd == CMD_REPAIR
 			)   
 			and CMD_RAW_MOVE
-
 	if alt and opt.altRightAttackForceGround then
 		if v.moddedCmd == CMD_ATTACK or not v.moddedCmd and v.defaultCmd == CMD_ATTACK then
 			-- remove modded target if attack with alt
@@ -1971,6 +1983,7 @@ function widget:MousePress(mx, my, button)
 			-- Echo('set target', math.round(os.clock()))
 			opts = MakeOptions(--[[true--]])
 
+			-- tweaks used with the DEATH_WAIT version OR the new version of Queue Target widget
 			if ctrl and opt.allowQueueing then
 				opts.ctrl = false
 				opts.coded = opts.coded - CMD.OPT_CTRL
@@ -1978,7 +1991,6 @@ function widget:MousePress(mx, my, button)
 				opts.shift = false
 				opts.coded = opts.coded - CMD.OPT_SHIFT
 			end
-
 
 			return Execute(mx, my, button)
 
