@@ -78,6 +78,7 @@ end
 
 local function CreateCallInFunction(ciName, iter, isBlocking, ...)
 	local code = [[
+		-- ]]..ciName..[[(]]..writevararg(...)..[[)
 		local tracy, iter, isBlocking = tracy, iter, isBlocking
 		return function(]]..writevararg('self', ...)..[[)
 			tracy.ZoneBeginN("W:]]..ciName..[[")
@@ -99,6 +100,7 @@ local function CreateCallInFunction(ciName, iter, isBlocking, ...)
 	local chunk = assert(loadstring(code))
 	setfenv(chunk, {iter = iter, tracy = tracy, isBlocking = isBlocking})
 	local func = chunk()
+	setfenv(func, {})
 	return func
 end
 

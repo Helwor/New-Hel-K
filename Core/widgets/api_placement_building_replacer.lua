@@ -36,6 +36,8 @@ local glRotate        = gl.Rotate
 local glDepthMask     = gl.DepthMask
 local glPolygonMode   = gl.PolygonMode
 local glDepthTest     = gl.DepthTest
+local glPushAttrib    = gl.PushAttrib
+local glPopAttrib     = gl.PopAttrib
 
 local GL_LEQUAL         = GL.LEQUAL
 local GL_ALWAYS         = GL.ALWAYS
@@ -44,14 +46,26 @@ local GL_FILL           = GL.FILL
 
 local floor = math.floor
 local abs   = math.abs
+local clamp = math.clamp
+local huge  = math.huge
+local max   = math.max
+local min   = math.min
 
 local UnitDefs = UnitDefs
 
 local myPlayerID = Spring.GetMyPlayerID()
 local drawList
-local defID, teamID, facing, engPosX, engPosY, engPosZ, px, py, pz, scale -- memorize current params to lessen work
-
+local leftClick
+local defID, teamID, facing, engPosX, engPosY, engPosZ, px, py, pz, scale, gy -- memorize current params to lessen work
+local mexDefID = UnitDefNames['staticmex'].id
 local mapSizeX, mapSizeZ = Game.mapSizeX, Game.mapSizeZ
+
+
+local ATTRIB_MASK = GL.COLOR_BUFFER_BIT + GL.DEPTH_BUFFER_BIT + GL.POLYGON_BIT + GL.CURRENT_BIT
+
+local new = false
+
+local info
 
 local rescaleUnitDefIDs = {}
 local offsetUnitDefIDs = {}
@@ -65,19 +79,51 @@ for i = 1, #UnitDefs do
 		offsetUnitDefIDs[i] = offset
 	end
 end
+local cache = setmetatable({}, {__mode = 'v'})
+local function GetBuildHeight(defID, x, z)
+	local cached = cache[defID..'-'..x..'-'..z]
+	if cached then
+		return cached[1]
+	end
+	local def = UnitDefs[defID]
+    if not (def.isImmobile and def.levelGround ~= false) then
+        local h = spGetGroundHeight(x, z)
+        return def.floatOnWater and max(h, 0) or h
+    end
+    local dif = def.maxHeightDif or huge
+    local mx, mz = mapSizeX / 8, mapSizeZ / 8
+    local px = floor((x - 4) / 8)
+    local pz = floor((z - 4) / 8)
+    local x1 = clamp(px, 0, mx)
+    local z1 = clamp(pz, 0, mz)
+    local x2 = clamp(x1 + 1, 0, mx)
+    local z2 = clamp(z1 + 1, 0, mz)
+    local sum, n = 0, 0
+    local minH, maxH = -huge, huge
+    for xi = x1, x2 do
+        for zi = z1, z2 do
+            local h = spGetGroundHeight(xi * 8, zi * 8)
+            sum, n = sum + h, n + 1
+            minH = max(minH, h - dif)
+            maxH = min(maxH, h + dif)
+        end
+    end
+    local avg = sum / n
+    if avg < minH and minH < maxH then avg = minH + 0.01 end
+    if avg > maxH and maxH > minH then avg = maxH - 0.01 end
+    if avg < 0 and def.floatOnWater then avg = -(def.waterline or 0) end
+    cache[defID..'-'..x..'-'..z] = {avg}
+    return avg
+end
 
--- glColor4f(0.7f, 1.0f, 1.0f, 0.4f);   // constructible
--- glColor4f(1.0f, 0.5f, 0.5f, 0.4f);   // bloqué
 local function Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
 	-- simpler, no stencil
-	glDepthTest(GL_ALWAYS)
+	glPushAttrib(ATTRIB_MASK)
 	if gy and abs(py - gy) > 7 then
 		glDepthTest(GL_ALWAYS)
 	else
 		glDepthTest(GL_LEQUAL)
 	end
-	-- gl.Color(0.7, 1, 1, 0.4)   -- ou (1, 0.5, 0.5, 0.4) si Spring.TestBuildOrder renvoie 0
-	-- -- ghost
 	glPushMatrix()
 	glTranslate(px, py, pz)
 	if facing ~= 0 then
@@ -86,11 +132,12 @@ local function Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, p
 	if scale ~= 1 then
 		glScale(scale, scale, scale)
 	end
+	glColor(1,1,1,1)
 	glUnitShape(defID, teamID, false, true, false)
 	glPopMatrix()
 	glDepthTest(GL_LEQUAL)
-
-	if engPosX then
+	if engPosX and defID ~= mexDefID then
+		-- local y = GetBuildHeight(UnitDefs[defID], engPosX, engPosZ)
 		glColor(0,0,0,0)
 		glDepthMask(true)
 		glPushMatrix()
@@ -105,11 +152,9 @@ local function Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, p
 		glPolygonOffset(-1, -1)
 		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL)
 		glUnitShape(defID, teamID, true, true, true)
-		glPolygonOffset(false)
 		glPopMatrix()
-		glDepthMask(false)
-		glColor(1,1,1,1)
 	end
+	glPopAttrib()
 
 	-------------
 end
@@ -157,44 +202,43 @@ local function ReplaceBuildingPlacement(_defID, _teamID, _facing, _engPosX, _eng
 	then
 		defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy
 		= _defID, _teamID, _facing, _engPosX, _engPosY, _engPosZ,  _px, _py, _pz, _scale, _gy
-		if drawList then
-			glDeleteList(drawList)
-		end
-		drawList = glCreateList(Draw, defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
+		new = true
+		-- NOTE: creating draw list from update bug, at some zoom the ghost opacify, works correctly when making in DrawWorld()
 	end
 end
 
 
 function widget:Update()
-
 	local defID = select(2, spGetActiveCommand())
 	if (defID or 0) < 0 then
 		defID = -defID
 		local def = UnitDefs[defID]
 		local mx, my = spGetMouseState()
 		if mx then
+			leftClick = select(3, spGetMouseState())
 			local scale = rescaleUnitDefIDs[defID]
 			local offset = false and offsetUnitDefIDs[defID] -- I don't understand, but the offset is not needed, it's already taken into account
 			local facing = spGetBuildFacing()
 			local placementHeight = WG.placementHeight or WG.buildingPlacementHeight or 0
 			local placementX, placementY, placementZ = WG.placementX, WG.placementY, WG.placementZ
 			local engPosX, engPosY, engPosZ
-			local kind, pos = spTraceScreenRay(mx, my, true, true, true, not def.floatOnWater) -- mx, my, onlyCoords, useMinimap, includeSky, throughWater
-			if kind == "sky" then
-				if pos[4] < 0 or pos[4] > mapSizeX or pos[6] < 0 or pos[6] > mapSizeZ then
-					pos = false
-				else
-					pos[1], pos[2], pos[3] = pos[4], pos[5], pos[6]
+			if not leftClick then
+				local throughWater = not def.floatOnWater
+				local kind, pos = spTraceScreenRay(mx, my, true, true, true, throughWater) -- mx, my, onlyCoords, useMinimap, includeSky, throughWater
+				if kind == "sky" then
+					if throughWater or pos[4] < 0 or pos[4] > mapSizeX or pos[6] < 0 or pos[6] > mapSizeZ then
+						pos = false
+					else
+						pos[1], pos[2], pos[3] = pos[4], pos[5], pos[6]
+					end
 				end
-			end
-			if pos then
-				engPosX, engPosY, engPosZ = GetPlacementCoords(defID, pos[1], pos[2], pos[3], facing, placementHeight)
-			end
-			if needed then
+				if pos then
+					engPosX, engPosY, engPosZ = GetPlacementCoords(defID, pos[1], pos[2], pos[3], facing, placementHeight)
+					engPosY = GetBuildHeight(defID, placementX, placementZ)
+				end
 			end
 			local needed = (engPosX or placementX) and (scale or offset or placementHeight ~= 0)
 				or placementX and (engPosX ~= placementX or engPosY ~= placementY or engPosZ ~= placementZ) -- hel-k user
-
 			if debugging then				
 				local test = ((engPosX or placementX) and (scale or offset or placementHeight ~= 0) and 'A' or '')
 					.. (engPosX and 'E' or '')
@@ -205,45 +249,49 @@ function widget:Update()
 				offset = offset or 0
 				local px, py, pz = placementX or engPosX, (placementY or engPosY + placementHeight) + offset, placementZ or engPosZ
 				local gy = spGetGroundHeight(px, pz)
-				ReplaceBuildingPlacement(defID, myTeamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
-				if px ~= engPosX or pz ~= engPosZ then
-					-- if Spring.SetEngineBuildSquareRendering then
-					-- 	Spring.SetEngineBuildSquareRendering(false)
-					-- 	ReplaceGridPlacement(defID, facing, px, py, pz)
-					-- end
-				end
+				ReplaceBuildingPlacement(defID, myTeamID, facing, engPosX, realEngPosY or engPosY, engPosZ,  px, py, pz, scale, gy)
+				info.ghostReplaced = true
+				info.ghostResized = scale ~= 1
 				return
 			end
 		end
 	end
+	new = false
 	if drawList then
 		glDeleteList(drawList)
 		drawList = nil
-		-- Spring.SetEngineBuildSquareRendering(true)
+		info.ghostReplaced = false
+		info.ghostResized = false
 		px = nil -- nil the upvalue from widget local, prevent case where next replacement is exactly the same as the last one and drawList is not remade
 	end
 end
 
-function widget:DrawWorld()
+function widget:DrawBuildSquare(defID, x, z)
 	if drawList then
-		glCallList(drawList)
+		if select(3, spGetMouseState()) then
+			local y = spGetGroundHeight(x, z)
+			glPushMatrix()
+			glTranslate(x - px, y - py, z - pz)
+			glCallList(drawList)
+			glPopMatrix()
+		else
+			glCallList(drawList)
+		end
 	end
 end
 
-
--- function _G.DrawBuildSquare(defID, x, z, facing, statuses)
--- 	Echo('DrawBuildSquare', defID, 'coord', x, z, c2 - c1)
--- 	for k,v in pairs(statuses) do
--- 		-- Echo(k,v)
--- 	end
--- end
-
-
--- function widget:DrawWorld()
--- 	if drawList then
--- 		glCallList(drawList)
--- 	end
--- end
+function widget:DrawWorld()
+	if new then
+		if drawList then
+			glDeleteList(drawList)
+		end
+		drawList = glCreateList(Draw, defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
+		new = false
+	end
+	if drawList and not engPosX then
+		glCallList(drawList)
+	end
+end
 
 function widget:PlayerChanged(playerID)
 	if playerID == myPlayerID then
@@ -254,40 +302,19 @@ end
 
 function widget:Initialize()
 	WG.ReplaceBuildingPlacement = ReplaceBuildingPlacement
-
-	if not widgetHandler.DrawBuildSquare then
-		-- local function r_iter(tbl, key)
-		-- 	if (key <= 1) then
-		-- 		return nil
-		-- 	end
-		-- 	-- next idx, next val
-		-- 	return (key - 1), tbl[key - 1]
-		-- end
-
-		-- local function r_ipairs(tbl)
-		-- 	return r_iter, tbl, (1 + #tbl)
-		-- end
-		-- function widgetHandler:DrawBuildSquare(defID, x, z, facing, statuses)
-		-- 	tracy.ZoneBeginN("W:DrawBuildSquare")
-		-- 	for _, w in r_ipairs(self.DrawBuildSquareList) do
-		-- 		tracy.ZoneBeginN("W:DrawBuildSquare:" .. w.whInfo.name)
-		-- 		if (w:CommandNotify(id, params, options)) then
-		-- 			tracy.ZoneEnd()
-		-- 			tracy.ZoneEnd()
-		-- 			return true
-		-- 		end
-		-- 		tracy.ZoneEnd()
-		-- 	end
-		-- end
-
-		-- _G.DrawBuildSquare = widgetHandler.DrawBuildSquare
-	end
-
+	WG.placementInfo = WG.placementInfo or {}
+	info = WG.placementInfo
+	info.canReplaceGhost = true
+	info.ghostReplaced = false
+	info.ghostResized = false
 	myTeamID = spGetMyTeamID()
 end
 
 function widget:Shutdown()
 	WG.ReplaceBuildingPlacement = nil
+	info.canReplaceGhost = false
+	info.ghostReplaced = false
+	info.ghostResized = false
 	if drawList then
 		glDeleteList(drawList)
 	end

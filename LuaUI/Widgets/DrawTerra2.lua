@@ -23,6 +23,7 @@ if gpuMem and gpuMem > 0 and gpuMem < 2100 then
 	isPotatoGpu = true
 end
 
+local info
 
 local firstTime = true
 
@@ -152,7 +153,7 @@ local sqrt = math.sqrt
 
 local dir4 -- camera orientation from WG.Cam
 
-
+local new = false
 --global
 WG.DrawTerra = WG.DrawTerra or {new = false, finish = true, ready = false}
 -- WG.ghosts = WG.ghosts or {ln = 0}
@@ -3406,7 +3407,6 @@ local function Execute()
 --        glDeleteList(DrawingList)
 	if Spring.SetEngineBuildSquareRendering then Spring.SetEngineBuildSquareRendering(false) end
 
-	if not dwOn then --[[GenerateShaders()--]] end
 
 	--avgcreate('resume')
 	bx, by, bz, bw, bh, float, pid, facing, needTerra, drawWater = unpack(WG.DrawTerra)
@@ -3498,7 +3498,6 @@ local function Execute()
 		end
 	end
 
-	if not dwOn then widgetHandler:UpdateCallIn("DrawWorld") end
 
 	--Echo('end creation ',--avgcreate('reset'))
 	--avgcreate('pause')
@@ -3534,16 +3533,19 @@ function widget:Update(dt)
 	if WG.DrawTerra.new or newcount then
 		newcount = false
 		WG.DrawTerra.working = true
-		local timer = firstTime and spGetTimer()
-		Execute()
-		if timer then
-			if spDiffTimers(spGetTimer(), timer) > 0.15 then
-				Echo(widget:GetInfo().name, 'This widget seems to cause too much lag, shutting down.')
-				Finish()
-				widgetHandler:RemoveWidget(widget)
-				return
-			end
-		end
+		-- local timer = firstTime and spGetTimer()
+		new = true
+		if not dwOn then widgetHandler:UpdateCallIn("DrawWorld") end
+
+
+		-- if timer then
+		-- 	if spDiffTimers(spGetTimer(), timer) > 0.15 then
+		-- 		Echo(widget:GetInfo().name, 'This widget seems to cause too much lag, shutting down.')
+		-- 		Finish()
+		-- 		widgetHandler:RemoveWidget(widget)
+		-- 		return
+		-- 	end
+		-- end
 
 	elseif WG.DrawTerra.finish --[[and not bx--]] then
 		Finish()
@@ -3605,6 +3607,10 @@ end
 
 function widget:DrawWorld()
 	dwOn = true
+	if new then
+		Execute()
+		new = false
+	end
 
 
 
@@ -3921,6 +3927,9 @@ function widget:Initialize()
 	WG.DrawTerra.ready = true
 	DrawTerra = WG.DrawTerra
 	panels = WG.Chili.Screen0.children
+	WG.placementInfo = WG.placementInfo or {}
+	info = WG.placementInfo
+	info.handledByDrawTerra = true
 	-- GenerateShaders()
 	widgetHandler:RemoveCallIn('DrawWorld')
 	dwOn = false
@@ -3952,6 +3961,7 @@ function widget:Shutdown()
 	Finish()
 	for k, v in pairs(WG.DrawTerra) do WG.DrawTerra[k]= nil end
 	WG.DrawTerra.ready = false
+	info.handledByDrawTerra = false
 end
 function widget:GetConfigData()
 	return {colors = colors}

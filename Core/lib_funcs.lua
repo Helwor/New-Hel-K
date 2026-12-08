@@ -123,6 +123,9 @@ local localEnv = {
 	KEYSYMS = KEYSYMS,
 	KEYCODES = KEYCODES,
 	pairs = pairs, -- newly added since crash of VFS.Include(LUAUI_DIRNAME .. "Configs/icontypes.lua") in latest ZK version (lacking pairs)
+	LUAUI_DIRNAME = LUAUI_DIRNAME,
+	VFS = VFS,
+	Echo = Spring.Echo,
 } 
 
 setfenv(1, localEnv) -- setting from now on this localEnv as our current global, keeping only what has been declared as local
@@ -1306,31 +1309,40 @@ UniTraceScreenRay = (function() -- TraceScreenRay usage to keep validity out of 
 	local mapSizeX, mapSizeZ = Game.mapSizeX,Game.mapSizeZ
 	local spTraceScreenRay = sp.TraceScreenRay
 	local spGetGroundHeight = sp.GetGroundHeight
+
 	local x,y,z
-	local offset = {0, 0, 0, set=true}
+	-- local offset = {0, 0, 0, set=true}
 	local onMap = {0, 0, 0}
 	local offMap = false
 	return function(mx, my, useMinimap, throughWater, mrg_x, mrg_z, ignoreUI, noclamp)
 		mrg_x, mrg_z = mrg_x or 0, mrg_z or 0
-		if not (noclamp) and WG.ClampScreenPosToWorld then
-			mx, my = WG.ClampScreenPosToWorld(mx, my, useMinimap, throughWater, nil, true)
+		local _mx, _mz
+		local clampedMouse = false
+		if not noclamp and WG.ClampScreenPosToWorld then
+			_mx, _my = WG.ClampScreenPosToWorld(mx, my, useMinimap, throughWater, nil, true)
+			clampedMouse = mx ~= _mx or my ~= _my
+			mx, my = _mx, _my
 		end
 		local nature, pos =  spTraceScreenRay(mx, my, true, useMinimap, true, throughWater) -- mx, my, onlyCoords, useMinimap, includeSky, throughWater
 		if not pos then
 			return
 		end
-		offMap = nature == 'sky'
-		if offMap then 
-			if not offset.set then
-					  offset[1],     offset[2],      offset[3]
-				= onMap[1] - pos[4],  onMap[2],   onMap[3] - pos[6]
-				offset.set=true
-			end
+		local offMap = false
+		local engPos
+		if nature == 'sky' then
+			offMap = (throughWater or pos[4] > mapSizeX or pos[4] < 0 or pos[6] > mapSizeZ or pos[6] < 0)
+			-- if not offset.set then
+			-- 	offset[1], offset[2], offset[3]	= onMap[1] - pos[4],  onMap[2],   onMap[3] - pos[6]
+			-- 	offset.set=true
+			-- end
 			x,y,z = pos[4],pos[5],pos[6]
 		else
 			x,y,z = pos[1],pos[2],pos[3]
 			onMap = pos
-			offset.set=false
+			-- offset.set=false
+		end
+		if not (offMap or clampedMouse) then
+			engPos = {x, y, z}
 		end
 		local clamped = false
 		if x > mapSizeX - mrg_x then
@@ -1343,15 +1355,14 @@ UniTraceScreenRay = (function() -- TraceScreenRay usage to keep validity out of 
 		if z > mapSizeZ-mrg_z then
 			z = mapSizeZ-mrg_z 
 			clamped = true
-		elseif
-			z < mrg_z then
+		elseif z < mrg_z then
 			z = mrg_z --[[elseif offset.set then z=z+offset[3]--]] 
 			clamped = true
 		end
 		if clamped then
-			y = sp.GetGroundHeight(x,z)
+			y = spGetGroundHeight(x,z)
 		end
-		return x, y, z, offMap
+		return x, y, z, offMap, clampedMouse, clamped, engPos
 	end
 end)()
 

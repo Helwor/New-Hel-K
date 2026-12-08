@@ -29,12 +29,12 @@ SPECIFIED_MEMORY = false --  we don't need it anymore, but this enable specific 
 
 
 local buildHeight = {}
-
+local info
 
 
 include("keysym.lua")
 VFS.Include(LUAUI_DIRNAME ..'/Widgets/Include/weap_ranges.lua')
-local customCmds = VFS.Include("LuaRules/Configs/customcmds.lua", nil, VFS.GAME)
+
 local _, ToKeysyms = include("Configs/integral_menu_special_keys.lua")
 
 --------------------------------------------------------------------------------
@@ -45,6 +45,7 @@ local _, ToKeysyms = include("Configs/integral_menu_special_keys.lua")
 --local CheckReach				= f.CheckReach
 -- local CheckCanSub			= f.CheckCanSub
 local UniTraceScreenRay			= f.UniTraceScreenRay
+local ClampMouseToMinimap       = f.ClampMouseToMinimap
 local SpiralSquare				= f.SpiralSquare
 local TestBuild					= f.TestBuild
 --local GetDirection			= f.GetDirection
@@ -67,7 +68,6 @@ local GetCommandPos				= f.GetCommandPos
 -- local deepcopy				= f.deepcopy
 -- local CheckTime				= f.CheckTime
 local MakeOptions				= f.MakeOptions
-local ClampMousToMinimap		= f.ClampMousToMinimap
 
 local spGetActiveCommand		= Spring.GetActiveCommand
 local spSetActiveCommand		= Spring.SetActiveCommand
@@ -1169,13 +1169,13 @@ function groundModule:DefineMaxOffset(up, value) -- Define if it should lock the
 		end
 	end
 
-	self.lastOffset = placementHeightOffset or offset
 	-- resetting mode of placementHeight Adjuster, now keep the current placementHeight definitively
 	local wasAltDig = self.altDig~=nil
 	local wasAltElev = self.altElev~=nil
 	if wasAltDig or wasAltElev then
 		Debug.modPH('reset'.. (wasAltDig and ' altDig, ' or '') .. (wasAltElev and ' altElev, ' or '') .. ' user changed the PH')
 	end
+	self.lastOffset = placementHeightOffset or offset
 	self.altDig = nil
 	self.altElev = nil
 	self.altPH = nil
@@ -1620,7 +1620,6 @@ do
 		floater             = p.floater
 		canSub              = p.canSub
 
-
 		-- snap system for helping the user adjusting elevation to different level
 		-- dismiss the PH modification in some case, apply it compared to originalHeight in other cases
 		-- level               = PH +
@@ -1664,8 +1663,10 @@ do
 		-- end
 		local oldlvl = level
 
-		if level == 0 and not (p.floater or p.underSea) then
+		if level == 0 and not (p.floater or p.underSea or p.canSub) then
 			level = OFF_WATER
+		elseif level < 0 and p.floater then
+			level = 0
 		elseif height > p.maxPlacementHeight then
 			level = p.maxPlacementHeight -- dig to max placementHeight
 		elseif level > p.maxPlacementHeight then
@@ -1701,6 +1702,7 @@ do
 
 		-- Echo("modHeight is ", modHeight,'placementHeight',placementHeight)
 		pointY = level
+		
 		-- Echo("PH,pointY is ",PH, pointY,snapOriGround)
 		if g.lava then
 			if pointY < OFF_WATER and PID ~= shipFactoryDefID then
@@ -3193,11 +3195,12 @@ local function Process(mx, my, update)
 	-- if useMinimap then
 	-- 	mx, my = ClampMouseToMinimap(mx, my)
 	-- end
-	px, _, pz, offmap = UniTraceScreenRay(mx, my, useMinimap, not p.floatOnWater, p.sizeX, p.sizeZ)
+	local offMap, clampedMouse, clamped, engPos, engPosX, engPosZ
+	px, _, pz, offMap, clampedMouse, clamped, engPos = UniTraceScreenRay(mx, my, useMinimap, not p.floater and (p.canSub or p.underSea), p.sizeX, p.sizeZ)
 	if not px then
 		return
 	end
-
+	-- Echo("clampedMouse:"..tostring(clampedMouse)..", clamped:"..tostring(clamped)..", engPos:"..tostring(engPos))
 	--special = shift and table.has(eSpec,PID)
 	if update or p.facing ~= spGetBuildFacing() then
 		p = IdentifyPlacement(PID)
@@ -3215,22 +3218,25 @@ local function Process(mx, my, update)
 	local mex
 	if PID == mexDefID then 
 		mex =  spotsPos and WG.GetClosestMetalSpot(px,pz)
-		if mex then px,pz = mex.x, mex.z end
+		if mex then px, pz = mex.x, mex.z end
 	end
 
 	if not (mex) then
 	--Echo("mouseCount", mouseCount)
-		px,pz = floor((px + 8 - p.oddX)/16)*16 + p.oddX, floor((pz + 8 - p.oddZ)/16)*16 + p.oddZ
+		px, pz = floor((px + 8 - p.oddX)/16)*16 + p.oddX, floor((pz + 8 - p.oddZ)/16)*16 + p.oddZ
 	--Echo(spPos2BuildPos(PID,px,0,pz,p.facing))
 		-- local sx,sz = p.sizeX,p.sizeZ
 		-- if px-sx<0 then px=sx elseif px+sx>maxx then px=maxx-sx end
 		-- if pz-sz<0 then pz=sz elseif pz+sz>maxz then pz=maxz-sz end
 	end
+
+	if engPos and not (offMap or clampedMouse or clamped) then
+		engPosX, engPosZ = floor((engPos[1] + 8 - p.oddX)/16)*16 + p.oddX, floor((engPos[3] + 8 - p.oddZ)/16)*16 + p.oddZ
+	end
 	local geoSpot
 	if PID == geoDefID then
 		px, pz, geoSpot = CheckGeos(px, pz)
 		update = true
-
 	end
 	local moved = px~=prev.x or pz~=prev.z
 	update = update or moved or Cam.dist ~= lastCamDist
@@ -3252,6 +3258,7 @@ local function Process(mx, my, update)
 	local platX, platZ
 	if opt.findPlatform then
 		platX, platZ = myPlatforms:Process(px,pz)
+
 		-- Echo('look for plat',os.clock(),'=>',platX, platZ)
 	end
 	if platX then
@@ -3297,15 +3304,27 @@ local function Process(mx, my, update)
 		widgetHandler:UpdateWidgetCallIn("DrawWorld", widget)
 	end
 	update = false
-	WG.placementX, WG.placementZ = pointX, pointZ
+	WG.placementX, WG.placementY, WG.placementZ = pointX, pointY, pointZ
+	info.moved = engPosX ~= pointX or engPosZ ~= pointZ
+	info.engPosX, info.engPosZ = engPosX, engPosZ
+	info.x, info.y, info.z = pointX, pointY, pointZ
+	info.needTerra = needTerra
+
 end
 widget.Process = Process
 
 
-
+local lastkeep = true
 function widget:DrawBuildSquare(unitDefID, x, z, facing, statuses)
 	if spSetEngineBuildSquareRendering then
-		spSetEngineBuildSquareRendering(x == pointX and z == pointZ and spGetGroundHeight(x,z) == pointY)
+		-- Echo('sameY', (spGetGroundHeight(x,z) == pointY), 'sameXZ', x == pointX and z == pointZ, 'drawEnabled', WG.drawingPlacement, 'drawTerra', WG.DrawTerra.working and needTerra, 'engineGrid: '..tostring(enabled))
+		-- local moved =  (WG.placementX ~= x or WG.placementZ ~= z) and not leftClick
+			 -- WG.movedPlacement[1] > -1 or myPlatforms.x
+		-- local handledByDrawTerra = needTerra and WG.DrawTerra and WG.DrawTerra.working
+		local moved = info.moved and not leftClick
+		local wantCustom = info.ghostReplaced or ((moved or needTerra) and (not leftClick and not info.drawing))
+		spSetEngineBuildSquareRendering(not wantCustom)
+		-- WG.replaceGrid = moved or (needTerra and not handledByDrawTerra or leftClick)
 	end
 end
 
@@ -3384,7 +3403,7 @@ function widget:Update(dt)
 		(
 			leftClick and rightClick 
 			or rightClick and ordered
-			or wasRightClick and not rightClick and not WG.drawEnabled
+			or wasRightClick and not rightClick and not info.canDraw
 		)
 	then
 		-- resetting while placing if rightclick
@@ -4278,7 +4297,8 @@ function widget:Initialize()
 		placementHeight = 0
 		PID = false
 	end
-
+	WG.placementInfo = WG.placementInfo or {}
+	info = WG.placementInfo
 		
 	setmetatable(widget, widget_mt)
 	-- spSetActiveCommand = function(...)
@@ -4436,6 +4456,9 @@ function widget:Shutdown()
 	end
 	if widgetHandler.knownWidgets["Persistent Build Height"] then
 		widgetHandler:EnableWidget("Persistent Build Height")
+	end
+	if spSetEngineBuildSquareRendering then
+		spSetEngineBuildSquareRendering(true)
 	end
 end
 f.DebugWidget(widget)

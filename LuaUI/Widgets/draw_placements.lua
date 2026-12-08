@@ -211,7 +211,7 @@ local sp = {
 
 	GetModKeyState			= Spring.GetModKeyState,
 	IsAboveMiniMap			= Spring.IsAboveMiniMap,
-	WorldToScreenCoords	= Spring.WorldToScreenCoords,
+	WorldToScreenCoords	    = Spring.WorldToScreenCoords,
 
 }
 
@@ -238,7 +238,7 @@ local initialized = false
 local useMinimap = false
 local ToggleDraw
 
-
+local info
 
 -- --
 -- local oriSetActiveCommand = sp.SetActiveCommand
@@ -1354,8 +1354,8 @@ do
 	local mem = setmetatable({},{__mode='v'})
 	-- local mem = {}
 	local CMD_OPT_ALT = CMD.OPT_ALT
-	local CMD_RAW_BUILD
-	local CMD_RAW_MOVE
+	local CMD_RAW_BUILD = Spring.Utilities.CMD.RAW_BUILD
+	local CMD_RAW_MOVE = Spring.Utilities.CMD.RAW_MOVE
 	local CMD_STOP = CMD.STOP
 	do
 		local customCmds = VFS.Include("LuaRules/Configs/customcmds.lua")
@@ -1728,7 +1728,7 @@ local function reset(complete)
 	-- end
 	-- Echo('reset', complete, f.GetCalledLine())
 	--Echo(debug.getinfo(2).currentline)
-	WG.drawEnabled=false
+	WG.drawEnabled = false
 	if complete then
 		if WG.old_showeco ~= nil then
 			WG.showeco = WG.old_showeco
@@ -1752,6 +1752,8 @@ local function reset(complete)
 	pointX = false
 	--cons = {}
 	Drawing = false
+	info.drawing = false
+	info.canDraw = false
 	specs:clear()
 	WG.drawingPlacement = false
 
@@ -4369,6 +4371,7 @@ local function FinishDrawing(fixedMex, mods)
 		end
 		reset()
 		Drawing = false
+		info.drawing = false
 		WG.drawingPlacement = false
 		p:RecoverPID()
 		dstatus = 'engaged'
@@ -4407,6 +4410,7 @@ local function FinishDrawing(fixedMex, mods)
 		end
 		reset(true)
 		Drawing = false
+		info.drawing = false
 		WG.drawingPlacement = false
 		-- Echo("prev.pos[1],pos[1] is ", prev.pos[1],pointX)
 		-- if specs[1] then EraseOverlap(specs[1][1],specs[1][3]) end
@@ -4437,11 +4441,9 @@ function ToggleDraw()
 		return
 	end
 	noDraw[PID] = not noDraw[PID]
-	Drawing = not noDraw[PID]
-	-- WG.drawingPlacement=Drawing
+	-- WG.drawingPlacement = Drawing
 
 	reset()
-	drawEnabled = false
 end
 
 
@@ -4507,8 +4509,9 @@ function widget:IsAbove(x, y)	-- previously Update
 	p:Update()
 --Page(p)
 	PID = p.PID
-	drawEnabled = PID and not noDraw[PID]
+	drawEnabled = PID and not (noDraw[PID] or ctrl and opt.ctrlBehaviour == 'engine')
 	WG.drawEnabled = drawEnabled
+	info.canDraw = drawEnabled
 	special = drawEnabled and E_SPEC[PID] and dstatus ~= 'paint_farm' and p.spacing >= 7
 	if g.preGame then
 		if Spring.GetGameFrame() > 0 and not WG.InitialQueue then
@@ -4685,7 +4688,7 @@ function widget:IsAbove(x, y)	-- previously Update
 			end
 		elseif not ( g.preGame or (cons[1] and sp.ValidUnitID(cons[1])) ) then
 			reset()
-			drawEnabled=false
+			drawEnabled = false
 			return
 		end
 
@@ -4946,6 +4949,8 @@ function widget:MousePress(mx, my, button)
 			end
 			if opt.ctrlBehaviour == 'engine' then
 				dstatus = 'engaged'
+				Drawing = false
+				info.drawing = false
 				return
 			end				
 		elseif not shift then
@@ -5004,6 +5009,7 @@ function widget:MousePress(mx, my, button)
 			if dstatus == "paint_farm" then
 				special = false
 				Drawing = true
+				info.drawing = true
 				WG.drawingPlacement=specs
 				placed = GetPlacements()
 				local r = {x,y,z,rx=x,rz=z}
@@ -5036,6 +5042,7 @@ function widget:MousePress(mx, my, button)
 
 		--places,blockIndexes=DefineBlocks()
 			Drawing = true
+			info.drawing = true
 			WG.drawingPlacement = specs
 			dstatus = 'engaged'
 			placed = GetPlacements()
@@ -5120,8 +5127,14 @@ function WidgetRemoveNotify(w, name, preloading)
 	end
 end
 
-
-
+do
+	local CMD_RAW_MOVE = Spring.Utilities.CMD.RAW_MOVE
+	function widget:DefaultCommand(typeUnder, id, defaultCmd)
+		if info.drawing and defaultCmd ~= CMD_RAW_MOVE then
+			return CMD_RAW_MOVE
+		end
+	end
+end
 function widget:MouseRelease(mx,my,button)
 	-- Echo('Total tries', TRIED)
 	TRIED = 0
@@ -6629,7 +6642,8 @@ function widget:Initialize()
 			return cacheHandler:GetCache().funcResults:Get(oriIsOccupied, 2, ...)
 		end
 	end
-
+	WG.placementInfo = WG.placementInfo or {}
+	info = WG.placementInfo
 	-- if Spring.GetGameFrame()>0 then widget:GameFrame() end
 	widget:CommandsChanged()
 
@@ -6668,7 +6682,7 @@ function widget:Shutdown()
 	--widgetHandler.UpdateSelection = widget._UpdateSelection
 	--widget.UpdateSelection = widget._UpdateSelection
 	reset(true)
-	WG.drawEnabled=false
+	WG.drawEnabled = false
 	WG.drawingPlacement = false
 	for k, list in pairs(glLists) do
 		gl.DeleteList(list)
