@@ -589,7 +589,7 @@ local function SearchInText(randomTexts, searchText) --this allow search term to
 	local found = true --this return true if all term match (eg: found("sel") && found("view"))
 	for i = 1, #explodedTerms do
 		local subSearchTerm = explodedTerms[i]
-		local findings = randomTexts:find(subSearchTerm)
+		local findings = randomTexts:find(subSearchTerm, 1, true)
 		if not findings then
 			found = false
 			break
@@ -2580,7 +2580,7 @@ function MENU:Search(termToSearch, path)
 						if not add then
 							local hotkeystring = GetHotkeyData(path, option)
 							local lowercase_hotkey = hotkeystring:lower()
-							add = lowercase_hotkey:find(termToSearch)
+							add = lowercase_hotkey:find(termToSearch, 1, true)
 						end
 					end
 
@@ -2596,7 +2596,7 @@ function MENU:Search(termToSearch, path)
 					if not add then
 						local hotkeystring = GetHotkeyData(path, option)
 						local lowercase_hotkey = hotkeystring:lower()
-						add = lowercase_hotkey:find(termToSearch)
+						add = lowercase_hotkey:find(termToSearch, 1, true)
 					end
 				elseif option.type == 'list' then
 					add = fromCategory or add
@@ -2620,7 +2620,7 @@ function MENU:Search(termToSearch, path)
 							lowercase_desc = item.desc and item.desc:lower() or ''
 							local hotkeystring = GetHotkeyData(path, item)
 							local lowercase_hotkey = hotkeystring:lower()
-							add = SearchInText(lowercase_name, termToSearch) or SearchInText(lowercase_desc, termToSearch) or lowercase_hotkey:find(termToSearch)
+							add = SearchInText(lowercase_name, termToSearch) or SearchInText(lowercase_desc, termToSearch) or lowercase_hotkey:find(termToSearch, 1, true)
 							if add then
 								break
 							end
@@ -3026,7 +3026,7 @@ function MENU:Navigate(newEventObj, pause)
 						end
 					end
 					if not hide then
-						local escapeSearch = eventObj.search and option.desc and option.desc:find(currentPath) and option.isDirectoryButton --this type of button will open sub-level when pressed (defined in "AddOption(path, option, wname )")
+						local escapeSearch = eventObj.search and option.desc and option.desc:find(currentPath, 1, true) and option.isDirectoryButton --this type of button will open sub-level when pressed (defined in "AddOption(path, option, wname )")
 						local disabled = option.DisableFunc and option.DisableFunc()
 						local icon = option.icon
 						local slim = option.slim

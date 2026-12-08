@@ -354,7 +354,35 @@ end
 
 
 
-----------------------------------------------------------------
+------ helpers
+
+local function explode(div, str)
+	if (div == '') then
+		return false
+	end
+	local pos, arr = 0, {}
+	-- for each divider found
+	for st, sp in function() return string.find(str, div, pos, true) end do
+		table.insert(arr, string.sub(str, pos, st-1)) -- Attach chars left of current divider
+		pos = sp + 1 -- Jump past current divider
+	end
+	table.insert(arr, string.sub(str, pos)) -- Attach chars right of last divider
+	return arr
+end
+
+local function SearchInText(randomTexts, searchText) --this allow search term to be unordered (eg: "sel view" == "view sel")
+	local explodedTerms = explode(' ', searchText)
+	local found = true --this return true if all term match (eg: found("sel") && found("view"))
+	for i = 1, #explodedTerms do
+		local subSearchTerm = explodedTerms[i]
+		local findings = randomTexts:find(subSearchTerm, 1, true)
+		if not findings then
+			found = false
+			break
+		end
+	end
+	return found
+end
 
 local function colstr(color)
 	local char=string.char
@@ -749,6 +777,8 @@ local function AdjustWindow(window)
 	end
 end
 
+
+
 ----------
 KillWidgetList = function()
 	if window_widgetlist then
@@ -796,7 +826,7 @@ MakeWidgetList = function(minize, remake)
 		local cat, _
 		if data.alwaysStart then
 			cat = 'always'
-		elseif data.api or data.filename:find('api_') then
+		elseif data.api or data.filename:find('^api_') then
 			cat = 'api'
 		else
 			_, _, cat = string.find(data.basename, "([^_]+)_[^_]")
@@ -819,18 +849,19 @@ MakeWidgetList = function(minize, remake)
 			elseif filterUserInsertedTerm:find(" && ") then
 				local terms = filterUserInsertedTerm:explode(" && ")
 				for _, term in pairs(terms) do
-					if name:lower():find(term)
-						or data.desc:lower():find(term)
-						or cat:lower():find(term)
+					term = term:lower()
+					if SearchInText(name:lower(), term)
+						or SearchInText(data.desc:lower(), term)
+						or cat:lower():find(term, 1, true)
 					then
 						pass = true
 						break
 					end
 				end
 			else
-				pass = name:lower():find(filterUserInsertedTerm)
-					or data.desc:lower():find(filterUserInsertedTerm)
-					or cat:lower():find(filterUserInsertedTerm)
+				pass = SearchInText(name:lower(), filterUserInsertedTerm)
+					or SearchInText(data.desc:lower(), filterUserInsertedTerm)
+					or cat:lower():find(filterUserInsertedTerm, 1, true)
 			end
 
 			if pass	then
