@@ -519,7 +519,7 @@ local time = 0
 function widget:Update(dt)
 	if preGameJumper and WG.InitialQueue and WG.preGameBuildQueue then
 		time = time + dt
-		if time > 0.25 then
+		if time > 0.17 then
 			time = 0
 			sx, sy, sz = spGetTeamStartPosition(myTeamID) -- Returns -100, -100, -100 when none chosen
 			if sx > 0 then
