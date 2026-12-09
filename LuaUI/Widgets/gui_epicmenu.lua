@@ -49,7 +49,7 @@ Convenience:
 	- Color bars now update the color table on the fly
 	- Color bars stop switching colors or unfocus themselves because the user didnt follow that fucking thin slide bar
 	- controls are better sized and positionned
-	- complete the springsetting handling using appropriate type, get default value if none found
+	- (in)complete the springsetting handling using appropriate type, get default value if none found
 Optimization:	
 	- don't remake window when not needed
 	- don't need to subtilize widgetHandler's function, if widget API On Widget State is present ('api_on_widget_state.lua')
@@ -73,6 +73,7 @@ Fix:
 	- options and their directory are always updated when shown
 	- colors options keep the unique table given instead of replacing it.
 	- can have multiple list with same item's name (before: Chili error)
+	- search in raw text
 ]]
 
 function widget:GetInfo()
