@@ -51,6 +51,8 @@ local spGetGroundHeight        = Spring.GetGroundHeight
 local spGetGroundNormal        = Spring.GetGroundNormal
 local spIsPosInLos             = Spring.IsPosInLos
 local spGetUnitRulesParam	   = Spring.GetUnitRulesParam
+local spGetTeamStartPosition = Spring.GetTeamStartPosition
+
 
 local maxUnits = Game.maxUnits
 local diag = math.diag
@@ -513,7 +515,22 @@ local function GetMultiPos(x, z, shift, meta)
 	return multiPos
 end
 
-
+local time = 0
+function widget:Update(dt)
+	if preGameJumper and WG.InitialQueue and WG.preGameBuildQueue then
+		time = time + dt
+		if time > 0.25 then
+			time = 0
+			sx, sy, sz = spGetTeamStartPosition(myTeamID) -- Returns -100, -100, -100 when none chosen
+			if sx > 0 then
+				sy = spGetGroundHeight(sx, sz)
+				startChosen = {sx, sy, sz}
+			end
+		end
+	else
+		widgetHandler:RemoveCallIn('Update')
+	end
+end
 
 function widget:DrawWorld()
 	local _, activeCommand = spGetActiveCommand()
@@ -523,15 +540,7 @@ function widget:DrawWorld()
 			local def = preGameJumper
 			local range = def.range
 			local sx, sy, sz
-			if not startChosen then
-				sx, sy, sz = Spring.GetTeamStartPosition(myTeamID) -- Returns -100, -100, -100 when none chosen
-				if sx > 0 then
-					sy = spGetGroundHeight(sx, sz)
-					startChosen = {sx, sy, sz}
-				end
-			else
-				sx, sy, sz = unpack(startChosen)
-			end
+
 			local lastOrder
 			-- Draw queued jumps in preGame
 			for i, order in ipairs(preGameQueue) do
