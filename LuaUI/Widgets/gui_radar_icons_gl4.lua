@@ -239,7 +239,7 @@ void main()
 	// SUniformsBuffer u = uni[instData.y]; // not better or maybe a little worse
 	uint uidx = instData.y;
 	float buildprogress = uni[uidx].userDefined[0].x * (1.0 - step(1.5, kind));
-	float building = step(0.0001, buildprogress);
+	bool building = (buildprogress > 0.0);
 	vec3 pos = UnitPos();
 	float notLos   = step(1.5, kind);
 
@@ -247,7 +247,7 @@ void main()
 	if (unitIconsAsUI == 1.0) { // free branch
 		// ENGINE (BUG?) WORKAROUND in mode unitIconsAsUI, units are not flagged as icon when in construction, we calculate ourselves
 		vec3 d = pos - camPos;
-		showIcon += building * step(iconSqDist, dot(d, d));
+		showIcon += float(building) * step(iconSqDist, dot(d, d));
 	}
 	if (showIcon < 0.5) { Cull(); return; }
 
@@ -364,6 +364,9 @@ end
 local function HideUnitIcon(unitID)
 	local unitDefID = Spring.GetUnitDefID(unitID)
 	local name_hidden = (unitDefID and originalIcon[unitDefID] or 'default') .. '_hidden'
+	if not Spring.GetIconData(name_hidden) then
+		name_hidden = 'none'
+	end
 	Spring.SetUnitIcon(unitID, name_hidden)
 end
 
@@ -379,13 +382,22 @@ end
 local function HideEngineIcons()
 	for unitDefID, ud in pairs(UnitDefs) do
 		local name = string.gsub(ud.iconType, "_hidden$", "")
-		if not Spring.GetIconData(name) then -- the engine draws the default icon for unknown names
-			name = "default"
+		if name ~= 'none' then
+			if not Spring.GetIconData(name) then -- the engine draws the default icon for unknown names
+				name = "default"
+			end
 		end
 		originalIcon[unitDefID] = name
 	end
 	for unitDefID, name in pairs(originalIcon) do
-		Spring.SetUnitDefIcon(unitDefID, name .. "_hidden")
+		name = name .. "_hidden"
+		if not Spring.GetIconData(name) then
+			-- fix but works bad with UnitIconsAsUI
+			-- GetIcon(name:gsub('_hidden', '')) -- cache icon immediately 
+			-- name = "none" 
+		end
+
+		Spring.SetUnitDefIcon(unitDefID, name)
 	end
 	for _, unitID in ipairs(Spring.GetAllUnits()) do
 		HideUnitIcon(unitID)
@@ -530,6 +542,7 @@ local function FillSlot(slot, unitID, kind)
 	if kind == KIND_GHOST and not ghostPos[unitID] then
 		kind = KIND_HIDDEN
 	end
+	-- Echo('icon name filled', ud and originalIcon[unitDefID] or "default")
 	local icon = GetIcon(ud and originalIcon[unitDefID] or "default")
 	if kind == KIND_LOS then
 		radiusCache[unitID] = spGetUnitRadius(unitID) or radiusCache[unitID]
