@@ -34,12 +34,15 @@ local globalList
 local atlasses = {}
 local lastView -- save some redundant work
 local cx, cy, cz = 0, 0, 0 -- current camera position
+local fx, fy, fz = 0, 0, 0
+local iconsAsUI = false
+local fixIconsAsUI = false
+local maxFixedScale = 1
+local fovRatio = 1
+
 
 local glTexture = gl.Texture
 local glTexRect = gl.TexRect
-local glAddAtlasTexture = gl.AddAtlasTexture
-local glGetAtlasTexture = gl.GetAtlasTexture
-local glDeleteTextureAtlas = gl.DeleteTextureAtlas
 local glTextureInfo = gl.TextureInfo
 local pcall = pcall
 local clock = os.clock
@@ -59,13 +62,58 @@ local clock = os.clock
 -- '¤' char 164
 -- '·' char 183
 -- 
+local GetIconWorldMid 
+do
+	local iconTypes = VFS.Include(LUAUI_DIRNAME .. 'Configs/icontypes.lua')
+	local sqrt, diag, min, max = math.sqrt, math.diag, math.min, math.max
+	local spGetGroundHeight   = Spring.GetGroundHeight
+	local spWorldToScreen     = Spring.WorldToScreenCoords
+	local RADIUS_SCALE = 30
+	local iconCache = {}
+	local function IconWorldMid(x, y, z, gy, size)
+		if fixIconsAsUI then
+			return y
+		end
+		local dx, dy, dz = x - cx, y - cy, z - cz
+		local scale
+		if iconsAsUI then
+			local depth = (dx*fx + dy*fy + dz*fz) * fovRatio
+			depth = min(20000, depth)
+			scale = size * 0.004 * depth * maxFixedScale
+		else
+			local dist = min(8000, diag(dx, dy, dz) * fovRatio)
+			scale = size * 0.4 * sqrt(dist)
+		end
+		y = max(y, gy + scale)
+		return y
+	end
+	function GetIconWorldMid(defID, x, y, z, gy)
+		local cache = iconCache[defID]
+		if not cache then
+			cache = {}
+			local def = UnitDefs[defID]
+			local name = def.iconType
+			local icon = iconTypes[name]
+			cache.size = icon.size
+			cache.radarSize = size
+			if icon.radiusAdjust then
+				cache.radarSize = icon.size * (def.radius or 30) / RADIUS_SCALE
+			else
+				cache.radarSize = icon.size
+			end
+			iconCache[defID] = cache
+		end
+
+		return IconWorldMid(x, y, z, gy, cache.radarSize)
+	end
+end
 
 local symbolStatus = {
 	str = string.char(42), -- *
 	list = false,
 	Draw = function() end,
-	offX = 2,
-	offY = -1,
+	offX = 0,
+	offY = 3,
 }
 
 local symbolSelAlly = {
@@ -73,20 +121,19 @@ local symbolSelAlly = {
 	str = string.char(42), -- *
 	list = false,
 	Draw = function() end,
-	offX = -1,
-	offY = 0,
+	offX = 0,
+	offY = 1,
 }
+
 local symbolHealth = {
 	str = 'o',
-	offX = 1,
-	offY = 0,
+	offX = 3,
+	offY = -1,
 	-- str = string.char(226, 153, 165), -- ♥
 	-- str = "\225\131\166", -- ღ
 	-- str = string.char(226, 153, 161), -- ♡
 	-- str = string.char(226, 157, 164), -- ❤ 
 	-- fontSize = 9,
-	-- offX = 3,
-	-- offY = 1,
 	list = false,
 	Draw = function() end,
 }
@@ -95,16 +142,16 @@ local symbolPrio = {
 	str = string.char(184), -- '›'
 	list = false,
 	Draw = function() end,
-	offX = 3,
-	offY = 2,
+	offX = 5,
+	offY = -6,
 }
 
 local symbolReload = {
 	str = string.char(176), -- '°'
 	list = false,
 	Draw = function() end,
-	offX = 2,
-	offY = 1,
+	offX = 4,
+	offY = 4,
 }
 
 local symbolAmmo = {
@@ -123,8 +170,8 @@ local symbolAmmo = {
 
 	list = false,
 	Draw = function() end,
-	offX = 2,
-	offY = 1,
+	offX = -3,
+	offY = -3,
 }
 
 local symbolObjects = {symbolStatus, symbolSelAlly, symbolReload, symbolAmmo, symbolHealth, symbolPrio}
@@ -132,8 +179,8 @@ local symbolObjects = {symbolStatus, symbolSelAlly, symbolReload, symbolAmmo, sy
 
 local objNumbers = {
 	Draw = function() end,
-	offX = 3,
-	offY = -2,
+	offX = 0,
+	offY = 0,
 }
 local digits = {}
 for i = 0, 9 do
@@ -1037,7 +1084,7 @@ local blinkcolor = {
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local function ApplyColor(id, defID, blink, fovRatio, statusColor, healthColor, IconsAsUI)
+local function ApplyColor(id, defID, blink, statusColor, healthColor)
 	local unit = Units[id]
 	if not unit then
 		return
@@ -1046,24 +1093,23 @@ local function ApplyColor(id, defID, blink, fovRatio, statusColor, healthColor, 
 		return
 	end
 
-	local _,gy,_,x,y,z = unit:GetPos(1,true)
+	local _,gy,_,x,y,z = unit:GetPos(0, true)
 	if not x then
 		return
 	end
-	-- Echo("defID is ", defID, id)
-	if useFinePos then
-		-- local isIcon = VisibleIcons[id] or not inSight[id]
-		-- if isIcon then
-			local distFromCam = diag(cx-x, cy-y, cz-z)
-			distFromCam = distFromCam * fovRatio
-			y =	GetIconMidY(defID or 0, y, gy, distFromCam)
 
+	if useFinePos then
+		-- LOOK UnitDrawer.cpp LINE 420
+		-- local distFromCam = diag(cx-x, cy-y, cz-z)
+		-- distFromCam = distFromCam * 1/fovRatio
+		-- y = GetIconMidY(defID or 0, y, gy, distFromCam)
+		-- if true or switch then
+			-- x, y, z = Spring.GetUnitViewPosition(id, true)
 		-- end
+		y = GetIconWorldMid(defID, x, y, z, gy)
 	end
+
 	local mx,my = spWorldToScreenCoords(x,y,z)
-	if IconsAsUI then
-		my = my - 3
-	end
 	if healthColor then
 		symbolHealth:Draw(mx, my, healthColor, alphaHealth)
 	end
@@ -1072,29 +1118,48 @@ local function ApplyColor(id, defID, blink, fovRatio, statusColor, healthColor, 
 		symbolStatus:Draw(mx, my, statusColor, alphaStatus)
 	end
 end
-
-local function DrawUnit(id, unit, blink, fovRatio, IconsAsUI)
-	local _,gy,_,x,y,z = unit:GetPos(1)
+local test = false
+local period = 8
+local function DrawUnit(id, unit, blink)
+	local _,gy,_,x,y,z = unit:GetPos(0, true)
+	local switch = false
+	if test then
+		switch = os.clock()%period > period/2
+	end
 	if x then
 		local info = unit.info
 		local statusColor, healthColor, prioColor, reloadColor, ammoColor, stockpile, alphaStatus, allySelColor
 		 = info[1], info[2], info[3], info[4], info[5], info[6], info[7], info[8]
-		local isIcon
-		if useFinePos then
-			isIcon = onlyOnIcons or VisibleIcons[id]
-			if isIcon then
+		local isIcon = onlyOnIcons or VisibleIcons[id]
+		if isIcon then
+			if iconsAsUI then
+				-- y = gy
+				-- if id == 3482 then
+				-- 	Echo("gy:"..tostring(gy)..", y:"..tostring(y), spGetGroundHeight(x, z))
+				-- end
+				-- local off = UnitDefs[unit.defID].customParams.midposoffset
+				-- Echo("off:"..tostring(off))
+				-- local off = (UnitDefs[unit.defID].radius/30)
+				-- y, gy = y - off, gy - off
+				-- if id == 3482 then
+				-- 	Echo('off', off)
+				-- end
+			end
+			if useFinePos then
 				-- LOOK UnitDrawer.cpp LINE 420
-				local distFromCam = diag(cx-x, cy-y, cz-z)
-				distFromCam = distFromCam * fovRatio
-				y = GetIconMidY(unit.defID or 0, y, gy, distFromCam)
-
+				-- local distFromCam = diag(cx-x, cy-y, cz-z)
+				-- distFromCam = distFromCam * 1/fovRatio
+				-- y = GetIconMidY(unit.defID or 0, y, gy, distFromCam)
+				-- if true or switch then
+					-- x, y, z = Spring.GetUnitViewPosition(id, true)
+				-- end
+				y = GetIconWorldMid(unit.defID, x, y, z, gy)
 			end
 		end
-
 		local mx,my = spWorldToScreenCoords(x,y,z)
-		if IconsAsUI and isIcon then -- work around
-			my = my - 3
-		end
+		-- if iconsAsUI and isIcon then -- work around
+		-- 	my = my - 3
+		-- end
 		if reloadColor then
 			if stockpile then
 				objNumbers:Draw(mx,my, reloadColor, alphaReload, stockpile)
@@ -1313,15 +1378,16 @@ local GlobalDraw = function()
 			glTexture(0, currentAtlas)
 		end
 	end
-	local IconsAsUI = Spring.GetConfigInt("UnitIconsAsUI", 0) == 1
-
+	iconsAsUI = Spring.GetConfigInt("UnitIconsAsUI", 0) == 1
+	maxFixedScale = iconsAsUI and Spring.GetConfigInt("UnitIconsScale", 1) or 1
+	fixIconsAsUI = iconsAsUI and not WG.UnitDefIconsChanged -- witness the widget radar icon gl4 is not present
 	local subjects =
 		(debugChoice == 'custom' or debugChoice == 'alledgiance') and Cam.Units
 		or debugChoice == 'inSight' and inSight
 		or onlyOnIcons and (
-				not (autoFix and IconsAsUI)
-				or (Cam.relDist < 5000 and IconsAsUI)
-			) and VisibleIcons -- IconsAsUI mode doesnt register correctly the icons
+				not (autoFix and iconsAsUI)
+				or (Cam.relDist < 5000 and iconsAsUI)
+			) and VisibleIcons -- iconsAsUI mode doesnt register correctly the icons
 		or Visibles
 	-- Echo("Cam.relDist is ", Cam.relDist)
 	for id in pairs(problems) do
@@ -1332,13 +1398,14 @@ local GlobalDraw = function()
 	local blink = clock()%0.5 < 0.25
 	local size = table.size(subjects)
 	local avoidLowCost = false and size > 300
-	cx, cy, cz = unpack(Cam.pos)
 	if allyOnTop then
 		delayAllyPoses = {}
 	end
 	local Units, allySelUnits, updateRate, currentFrame = Units, WG.allySelUnits, updateRate, currentFrame
 	local fullview, fov, lowCost, ignore, anyDebug = Cam.fullview, Cam.fov, lowCostDefID, ignoreUnitDefID, debugChoice ~= 'none'
-	local fovRatio = fov / 45
+	cx, cy, cz = unpack(Cam.pos)
+	fx, fy, fz = unpack(Cam.vecs.forward)
+	fovRatio = fov / 45
 	local updateFrame = currentFrame - updateRate
 	-- Echo("currentFrame, currentFrame is ", currentFrame, currentFrame)
 	for id in pairs(subjects) do
@@ -1352,10 +1419,10 @@ local GlobalDraw = function()
 			if anyDebug or not (avoidLowCost and lowCost[defID] or ignore[defID]) then
 				if anyDebug or (unit.lastInfo or -1000) < updateFrame then
 					if ProcessUnit(id, unit.defID, allySelUnits, unit, blink, anyDebug, fullview) then
-						DrawUnit(id, unit, blink, fovRatio, IconsAsUI)
+						DrawUnit(id, unit, blink)
 					end
 				elseif unit.info.gotAny then
-					DrawUnit(id, unit, blink, fovRatio, IconsAsUI)
+					DrawUnit(id, unit, blink)
 				end
 			end
 		end
@@ -1375,7 +1442,7 @@ local GlobalDraw = function()
 				lastStatus[id] = nil
 			else
 				local info = unit.info
-				ApplyColor(id, unit.defID, blink, fovRatio, info[1], info[2], IconsAsUI)
+				ApplyColor(id, unit.defID, blink, info[1], info[2])
 			end
 		end
 	end
@@ -1433,6 +1500,7 @@ local function MakeGlyphTex(str, fontSize)
 		wrap_t = GL.CLAMP_TO_EDGE,
 		fbo = true,
 	})
+	local img = {}
 	gl.RenderToTexture(tex, function()
 		gl.Clear(GL.COLOR_BUFFER_BIT, 0,0,0,0)
 
@@ -1452,14 +1520,41 @@ local function MakeGlyphTex(str, fontSize)
 		end
 		gl.PopMatrix()
 		gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+		local glReadPixels = gl.ReadPixels
+		for y = 0, texSize-1 do -- y0 is at bottom
+			img[y+1] = glReadPixels(0, y, texSize, 1)
+		end
 	end)
 	gl.DeleteTextureFBO(tex)
-	return tex
+
+	local minx, miny, maxx, maxy = texSize, texSize, 0, 0
+	for y = 1, texSize do
+		local row = img[y]
+		for x = 1, texSize do
+			if row[x][4] > 0.1 then
+				local x, y = x-1, y-1
+				if minx > x then minx = x end
+				if maxx < x then maxx = x end
+				if miny > y then miny = y end
+				if maxy < y then maxy = y end
+			end
+		end
+	end
+	if minx > maxx then
+		minx, maxx = maxx, minx
+	end
+	if miny > maxy then
+		miny, maxy = maxy, miny
+	end
+	local texCenter = (texSize-1) / 2 
+	local centerX, centerY = minx + (maxx - minx) / 2, miny + (maxy - miny) / 2
+	return tex, centerX - texCenter, centerY - texCenter
 end
 
 local function CreateTextures()
 	for _, obj in ipairs(glyphObjects) do
-		obj.tex = MakeGlyphTex(obj.str, obj.fontSize or baseFontSize)
+		local tex, midOffX, midOffY = MakeGlyphTex(obj.str, obj.fontSize or baseFontSize)
+		obj.tex, obj.offX, obj.offY = tex, (obj.offX or 0) - midOffX, (obj.offY or 0) + midOffY
 	end
 end
 
@@ -1534,7 +1629,7 @@ local function CreateAtlas()
 			atlas_textures[texObj.tex] = texObj
 			filled = filled + area
 			in_tex = in_tex + 1
-			glAddAtlasTexture(atlas, texName)
+			gl.AddAtlasTexture(atlas, texName)
 		end
 		local floor = math.floor
 		if in_tex > 0 and gl.FinalizeTextureAtlas(atlas) then
@@ -1544,7 +1639,7 @@ local function CreateAtlas()
 			atlasses[n_atlas] = {tex = atlas, num = in_tex, id = atlasInfo.id, target = atlasInfo.target, textures = atlas_textures, xsize = aw, ysize = ah}
 			for i = n_tex, n_tex - in_tex + 1, -1 do
 				local obj = textures[i]
-				local u1, u2, v1, v2 = glGetAtlasTexture(atlas, obj.tex)
+				local u1, u2, v1, v2 = gl.GetAtlasTexture(atlas, obj.tex)
 				u1 = floor(u1 * aw) / aw -- u1, u2... is given at middle of texel
 				v1 = floor(v1 * ah) / ah
 				u2 = floor(u2 * aw) / aw
@@ -1558,11 +1653,16 @@ local function CreateAtlas()
 			n_tex = n_tex - in_tex
 			Echo(sig..'Atlas ' .. atlas .. ' successfully created ' .. aw .. 'x' ..  ah, 'id ' .. atlasInfo.id, in_tex .. ' textures.')
 			-- Echo('created atlas', n_atlas, 'size', atlas_xsize, atlas_ysize, 'textures in', in_tex)
+
 		else
 			Echo(sig .. 'Atlas Creation failed')
-			glDeleteTextureAtlas(atlas)
+			gl.DeleteTextureAtlas(atlas)
 			areaNeeded = areaNeeded * 1.20
 		end
+	end
+	for i, texObj in ipairs(textures) do
+		gl.DeleteTexture(texObj.tex)
+		texObj.tex = nil
 	end
 	return true
 end
@@ -1577,7 +1677,7 @@ local function DestroyGL() -- need modified gl.DeleteTextureAtlas due to engine 
 				-- should never happen now with the workaround
 				Echo(sig .. 'Not deleting atlas ' .. atlasObj.tex, 'id '..tostring(atlasInfo and atlasInfo.id), 'it\' s not our own')
 			else
-				glDeleteTextureAtlas(atlasObj.tex)
+				gl.DeleteTextureAtlas(atlasObj.tex)
 			end
 			atlasObj.tex = nil
 		end
@@ -1660,6 +1760,11 @@ local function InitGL()
 	for _, obj in ipairs(symbolObjects) do
 		if NEW_METHOD then
 			obj.Draw = function(self, mx,my, color, alpha)
+				-- debugging icon center
+				-- glColor(1,1,1,1)
+				-- glTexture(0, false)
+				-- gl.TexRect(mx-1, my-1, mx+1, my+1)
+				-----
 				if currentAtlas ~= self.atlas then
 					currentAtlas = self.atlas
 					glTexture(0, currentAtlas)
@@ -1669,20 +1774,18 @@ local function InitGL()
 					lastColor, lastA = color, a
 					glColor(color[1]*a, color[2]*a, color[3]*a, a)
 				end
-				local x, y = floor(mx + self.offX + 0.5) , floor(my - self.offY - (useFinePos and 4 or 0) + 0.5)
+				local x, y = floor(mx + self.offX + 0.5) , floor(my + self.offY --[[- (useFinePos and 4 or 0)]] + 0.5)
 				local w, h = self.hw, self.hh
 				w, h = w * scale, h * scale
 				glTexRect(x - w, y - h, x + w, y + h, self.u1, self.v1, self.u2, self.v2)
 				-- TODO Delete individual textures once tests are not needed
-				-- glTexture(0, self.tex)
-				-- glTexRect(x - w, y - h, x + w, y + h)
 			end
 		elseif GetListCentered then
 			obj.list = GetListCentered(obj.str)
 			obj.Draw = function(self, mx,my,color, alpha)
 				glColor(color[1], color[2], color[3], alpha or color[4])
 				glPushMatrix()
-				glTranslate(floor(mx + self.offX + 0.5) , floor(my - self.offY - (useFinePos and 4 or 0) + 0.5) , 0)
+				glTranslate(floor(mx + self.offX + 0.5) , floor(my + self.offY --[[- (useFinePos and 4 or 0)]] + 0.5) , 0)
 				glScale(scale, scale, 0)
 				glCallList(self.list)
 				glPopMatrix()
@@ -1692,7 +1795,7 @@ local function InitGL()
 				glColor(color[1], color[2], color[3], alpha or color[4])
 				glPushMatrix()
 				glScale(scale, scale, 0)
-				TextDrawCentered(self.str, floor(mx + self.offX + 0.5) , floor(my - self.offY - (useFinePos and 4 or 0) + 0.5))
+				TextDrawCentered(self.str, floor(mx + self.offX + 0.5) , floor(my + self.offY --[[- (useFinePos and 4 or 0)]] + 0.5))
 				glPopMatrix()
 			end
 		end
@@ -1706,7 +1809,7 @@ local function InitGL()
 				glColor(color[1]*a, color[2]*a, color[3]*a, a)
 			end
 			local n, w = #numbers, self.adv
-			local y = floor(my - self.offY - (useFinePos and 4 or 0) + 0.5)
+			local y = floor(my + self.offY --[[- (useFinePos and 4 or 0)]] + 0.5)
 			local half = floor(w * 0.5)
 			local x0 = floor(mx + self.offX + 0.5) - floor(n * w * 0.5)
 			local digits = self.digits
