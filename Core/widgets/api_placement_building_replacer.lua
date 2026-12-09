@@ -51,13 +51,16 @@ local huge  = math.huge
 local max   = math.max
 local min   = math.min
 
+local clock = os.clock
+
 local UnitDefs = UnitDefs
 
 local myPlayerID = Spring.GetMyPlayerID()
 local drawList
 local leftClick
 local defID, teamID, facing, engPosX, engPosY, engPosZ, px, py, pz, scale, gy -- memorize current params to lessen work
-local mexDefID = UnitDefNames['staticmex'].id
+local mexDefID = (UnitDefNames['staticmex'] or {id = -1}).id
+local geoDefID = (UnitDefNames['energygeo'] or {id = -1}).id
 local mapSizeX, mapSizeZ = Game.mapSizeX, Game.mapSizeZ
 
 
@@ -79,12 +82,8 @@ for i = 1, #UnitDefs do
 		offsetUnitDefIDs[i] = offset
 	end
 end
-local cache = setmetatable({}, {__mode = 'v'})
-local function GetBuildHeight(defID, x, z)
-	local cached = cache[defID..'-'..x..'-'..z]
-	if cached then
-		return cached[1]
-	end
+
+local function ComputeBuildHeight(defID, x , z)
 	local def = UnitDefs[defID]
     if not (def.isImmobile and def.levelGround ~= false) then
         local h = spGetGroundHeight(x, z)
@@ -112,18 +111,29 @@ local function GetBuildHeight(defID, x, z)
     if avg < minH and minH < maxH then avg = minH + 0.01 end
     if avg > maxH and maxH > minH then avg = maxH - 0.01 end
     if avg < 0 and def.floatOnWater then avg = -(def.waterline or 0) end
-    cache[defID..'-'..x..'-'..z] = {avg}
     return avg
+end
+
+local lastdefID, lastx, lastz, lasty
+local function GetBuildHeight(defID, x, z)
+	local time = clock()
+	if lastdefID == defID and lastx == x and lastz == z and time - (lasttime or 0) < 1 then
+		return lasty
+	end
+	local y = ComputeBuildHeight(defID, x, z)
+    lastdefID, lastx, lasty, lastz, lasttime = defID, x, y, z, time
+    return y
 end
 
 local function Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
 	-- simpler, no stencil
 	glPushAttrib(ATTRIB_MASK)
-	if gy and abs(py - gy) > 7 then
-		glDepthTest(GL_ALWAYS)
-	else
-		glDepthTest(GL_LEQUAL)
-	end
+	-- if gy and abs(py - gy) > 7 then
+	-- 	glDepthTest(GL_ALWAYS)
+	-- else
+	-- 	glDepthTest(GL_LEQUAL)
+	-- end
+	glDepthTest(GL_LEQUAL)
 	glPushMatrix()
 	glTranslate(px, py, pz)
 	if facing ~= 0 then
@@ -135,9 +145,7 @@ local function Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, p
 	glColor(1,1,1,1)
 	glUnitShape(defID, teamID, false, true, false)
 	glPopMatrix()
-	glDepthTest(GL_LEQUAL)
-	if engPosX and defID ~= mexDefID then
-		-- local y = GetBuildHeight(UnitDefs[defID], engPosX, engPosZ)
+	if engPosX and defID ~= mexDefID and defID ~= geoDefID then
 		glColor(0,0,0,0)
 		glDepthMask(true)
 		glPushMatrix()
@@ -159,8 +167,7 @@ local function Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, p
 	-------------
 end
 
-local function GetPlacementCoords(defID, x, y, z, facing, placementHeight)
-	-- TODO VERIF Diff with spPos2BuildPos()
+local function GetPlacementCoords(defID, x, y, z, facing)
 	local offFacing = (facing == 1 or facing == 3)
 	
 	local def = UnitDefs[defID]
@@ -187,7 +194,6 @@ local function ReplaceBuildingPlacement(_defID, _teamID, _facing, _engPosX, _eng
 	_teamID = _teamID or 0
 	_facing = _facing or 0
 	_scale  = _scale or 1
-
 	if defID ~= _defID
 		or px      ~= _px
 		or py      ~= _py
@@ -234,7 +240,7 @@ function widget:Update()
 				end
 				if pos then
 					engPosX, engPosY, engPosZ = GetPlacementCoords(defID, pos[1], pos[2], pos[3], facing, placementHeight)
-					engPosY = GetBuildHeight(defID, placementX, placementZ)
+					engPosY = GetBuildHeight(defID, engPosX, engPosZ)
 				end
 			end
 			local needed = (engPosX or placementX) and (scale or offset or placementHeight ~= 0)
@@ -246,10 +252,11 @@ function widget:Update()
 				Echo('test ' .. test .. ' needed ' .. tostring(needed), 'X',engPosX, placementX, 'Y', engPosY, placementY, 'Z', engPosZ, placementZ,'\n',"kind:"..tostring(kind), unpack(pos or {}))
 			end
 			if needed then
+			
 				offset = offset or 0
 				local px, py, pz = placementX or engPosX, (placementY or engPosY + placementHeight) + offset, placementZ or engPosZ
 				local gy = spGetGroundHeight(px, pz)
-				ReplaceBuildingPlacement(defID, myTeamID, facing, engPosX, realEngPosY or engPosY, engPosZ,  px, py, pz, scale, gy)
+				ReplaceBuildingPlacement(defID, myTeamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
 				info.ghostReplaced = true
 				info.ghostResized = scale ~= 1
 				return
