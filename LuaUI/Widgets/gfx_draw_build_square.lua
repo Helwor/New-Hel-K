@@ -366,7 +366,7 @@ local function Draw(defID, _x, _z, facing, statuses)
 	end
 	instanceVBO:Upload(instanceData)
 	glPushAttrib(ATTRIB_MASK)
-
+	glDepthTest(false)
 	glTexture(0, "$heightmap")
 
 	glColor(1,1,1,1)
@@ -394,7 +394,9 @@ function widget:Update()
 end
 
 function widget:DrawBuildSquare(defID, _x, _z, facing, statuses)
+	local enable = info.ghostReplaced or not leftClick and (info.moved or info.needTerra and not info.handledByDrawTerra)
 	if info.ghostReplaced or not leftClick and (info.moved or info.needTerra and not info.handledByDrawTerra) then
+
 		Draw(defID, _x, _z, facing, statuses)
 	end
 end
