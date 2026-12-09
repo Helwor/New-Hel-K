@@ -3362,98 +3362,133 @@ function WidgetInitNotify(w,name,preloading)
 
 	end
 end
+
 WidgetWakeNotify = function(...) return WidgetInitNotify(...) end
 WidgetSleepNotify = function(...) return WidgetRemoveNotify(...) end
 
+do
+	local wasActive = {}
+	local replaceWidgets = {
+		'Auto Patrol Nanos',
+		'Auto Patrol Nanos v2',
+		'Auto Reclaim/Heal/Assist',
+		'Smart Nanos',
+	}
+	function widget:Initialize()
+		lag = WG.lag or {1}
 
-function widget:Initialize()
-	lag = WG.lag or {1}
-	-- if Spring.GetSpectatingState() or Spring.IsReplay() then
-	-- 	Spring.Echo(widget:GetInfo().name..' disabled for spectators')
-	-- 	widgetHandler:RemoveWidget(self)
-	-- 	return
-	-- end
-	-- if not WG.commandTrackerActive then
-	--     widgetHandler:RemoveWidget(self)
-	--     Echo(widget:GetInfo().name..' requires CommandTracker widget')
-	--     return
-	-- end
-	if not widget:Requires(requirements) then
-		return
-	end
-	options.allowComReclaim:OnChange() -- this need to have the new gui_epicmenu bc it will be already preintegrated
 
-	-- -- Now replaced by -OnWidgetState.lua
-	-- if not WG.Dependancies:Require(widget,'Command Tracker',true) then
-	--     Echo(widget:GetInfo().name .. " don't have command tracker")
-	--     widgetHandler:RemoveWidget(self)
-	--     -- Spring.SendCommands('luaui disablewidget ' .. widget:GetInfo().name)
-	--     return
-	-- end
-	--
-
-	Debug = f.CreateDebug(Debug, widget, options_path)
-	-- if WG.DebugCenter then
-	--     WG.DebugCenter.Add(widget,{varDebug={'res',res}})
-	-- end
-	if not WG.DrawUtils then
-		OrderDraw = function() end
-	else
-		DrawUtils = WG.DrawUtils
-		DrawUtils.screen[widget] = {}
-		myDrawOrders = DrawUtils.screen[widget]
-	end
-	--
-	if glCallList then
-		for _, txt in pairs({'c','m','s','b','r','l'}) do
-			lists[txt] = gl.CreateList(
-				function()
-					glColor(1, 1, 0, 0.6)
-					glText(txt, 0,0,25,'hno')
-				end
-			)
-		end
-	end
-	
-
-	trackedUnits = WG.TrackedUnits
-	CommandTracker = widgetHandler:FindWidget('API Command Tracker')
-
-	GiveOrderToUnit = function(id, cmd, params, opt)
-		local b = builders[id]
-		if cmd == 0 then
-			b.auto = true
-		elseif cmd ~= CMD_PRIORITY and cmd ~= 2 then
-			-- Echo('auto order given',id,cmd,params[1],f.cmdNames[cmd])
-			-- local autoOrder = b.autoOrder
-			-- autoOrder[1],autoOrder[2] = cmd,params[1]
-			-- b.auto = true
-		end
-		if Debug.sequence() then
-			Echo('order given',cmd, 'opt', opt)
-		end
-		local _cmd, _opt, _tag, _p1, _p2, _p3 = spGetUnitCurrentCommand(id)
-		-- if selBuilders[id] then
-		-- 	if type(params) == 'table' then
-		-- 		Echo('give', cmd, unpack(params))
-		-- 	else
-		-- 		Echo('give', cmd, params)
-		-- 	end
-		-- 	Echo('cur', _cmd, _opt, _tag, _p1, _p2, _p3)
+		-- if Spring.GetSpectatingState() or Spring.IsReplay() then
+		-- 	Spring.Echo(widget:GetInfo().name..' disabled for spectators')
+		-- 	widgetHandler:RemoveWidget(self)
+		-- 	return
 		-- end
-		if _cmd ~= cmd or _opt ~= opt or _p1 ~= params[1] or _p2 ~= params[2] or _p3 ~= params[3] then
-			spGiveOrderToUnit(id,cmd,params,opt)
+		-- if not WG.commandTrackerActive then
+		--     widgetHandler:RemoveWidget(self)
+		--     Echo(widget:GetInfo().name..' requires CommandTracker widget')
+		--     return
+		-- end
+		if not widget:Requires(requirements) then
+			return
+		end
+		options.allowComReclaim:OnChange() -- this need to have the new gui_epicmenu bc it will be already preintegrated
+
+		-- -- Now replaced by -OnWidgetState.lua
+		-- if not WG.Dependancies:Require(widget,'Command Tracker',true) then
+		--     Echo(widget:GetInfo().name .. " don't have command tracker")
+		--     widgetHandler:RemoveWidget(self)
+		--     -- Spring.SendCommands('luaui disablewidget ' .. widget:GetInfo().name)
+		--     return
+		-- end
+		--
+
+		Debug = f.CreateDebug(Debug, widget, options_path)
+		-- if WG.DebugCenter then
+		--     WG.DebugCenter.Add(widget,{varDebug={'res',res}})
+		-- end
+		if not WG.DrawUtils then
+			OrderDraw = function() end
+		else
+			DrawUtils = WG.DrawUtils
+			DrawUtils.screen[widget] = {}
+			myDrawOrders = DrawUtils.screen[widget]
+		end
+		--
+		if glCallList then
+			for _, txt in pairs({'c','m','s','b','r','l'}) do
+				lists[txt] = gl.CreateList(
+					function()
+						glColor(1, 1, 0, 0.6)
+						glText(txt, 0,0,25,'hno')
+					end
+				)
+			end
+		end
+		
+
+		trackedUnits = WG.TrackedUnits
+		CommandTracker = widgetHandler:FindWidget('API Command Tracker')
+
+		GiveOrderToUnit = function(id, cmd, params, opt)
+			local b = builders[id]
+			if cmd == 0 then
+				b.auto = true
+			elseif cmd ~= CMD_PRIORITY and cmd ~= 2 then
+				-- Echo('auto order given',id,cmd,params[1],f.cmdNames[cmd])
+				-- local autoOrder = b.autoOrder
+				-- autoOrder[1],autoOrder[2] = cmd,params[1]
+				-- b.auto = true
+			end
+			if Debug.sequence() then
+				Echo('order given',cmd, 'opt', opt)
+			end
+			local _cmd, _opt, _tag, _p1, _p2, _p3 = spGetUnitCurrentCommand(id)
+			-- if selBuilders[id] then
+			-- 	if type(params) == 'table' then
+			-- 		Echo('give', cmd, unpack(params))
+			-- 	else
+			-- 		Echo('give', cmd, params)
+			-- 	end
+			-- 	Echo('cur', _cmd, _opt, _tag, _p1, _p2, _p3)
+			-- end
+			if _cmd ~= cmd or _opt ~= opt or _p1 ~= params[1] or _p2 ~= params[2] or _p3 ~= params[3] then
+				spGiveOrderToUnit(id,cmd,params,opt)
+			end
+		end
+
+		Units = WG.UnitsIDCard.units
+		rezedFeatures = WG.UnitsIDCard.rezedFeatures
+		-- WG.UnitsIDCard.subscribed[widget:GetInfo().name]=true
+		for i, name in ipairs(replaceWidgets) do
+			if widgetHandler:FindWidget(name) then
+				wasActive[name] = true
+				Echo(widget.GetInfo().name .. ' deactivate ' .. name)
+				widgetHandler:DisableWidget(name)
+			end
+		end
+		widget:PlayerChanged(myPlayerID)
+	end
+	function widget:Shutdown()
+		for _, list in pairs(lists) do
+			gl.DeleteList(list)
+		end
+		if DrawUtils then
+			DrawUtils.screen[widget] = nil
+		end
+		if Debug.Shutdown then
+			Debug.Shutdown()
+		end
+		-- if type(Log)=='table' then
+		--     Log:Delete()
+		-- end
+		-- if Units then WG.UnitsIDCard.subscribed[widget:GetInfo().name]=nil end
+		-- WG.Dependancies:Require(widget,'UnitsIDCard',false) 
+		for name in pairs(wasActive) do
+			Echo(widget.GetInfo().name .. ' reactivate ' .. name)
+			widgetHandler:EnableWidget(name)
 		end
 	end
-
-	Units = WG.UnitsIDCard.units
-	rezedFeatures = WG.UnitsIDCard.rezedFeatures
-	-- WG.UnitsIDCard.subscribed[widget:GetInfo().name]=true
-
-	widget:PlayerChanged(myPlayerID)
-	
 end
-
 -- Memorize Debug config over games
 function widget:SetConfigData(data)
 	if data.Debug then
@@ -3465,22 +3500,6 @@ function widget:GetConfigData()
 	if Debug.GetSetting then
 		return {Debug=Debug.GetSetting()}
 	end
-end
-function widget:Shutdown()
-	for _, list in pairs(lists) do
-		gl.DeleteList(list)
-	end
-	if DrawUtils then
-		DrawUtils.screen[widget] = nil
-	end
-	if Debug.Shutdown then
-		Debug.Shutdown()
-	end
-	-- if type(Log)=='table' then
-	--     Log:Delete()
-	-- end
-	-- if Units then WG.UnitsIDCard.subscribed[widget:GetInfo().name]=nil end
-	-- WG.Dependancies:Require(widget,'UnitsIDCard',false) 
 end
 
 f.DebugWidget(widget)
