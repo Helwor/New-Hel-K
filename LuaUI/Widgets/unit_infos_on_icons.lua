@@ -1094,6 +1094,7 @@ local function ApplyColor(id, defID, blink, statusColor, healthColor)
 	end
 
 	local _,gy,_,x,y,z = unit:GetPos(0, true)
+	gy = spGetGroundHeight(x, z)
 	if not x then
 		return
 	end
@@ -1122,6 +1123,7 @@ local test = false
 local period = 8
 local function DrawUnit(id, unit, blink)
 	local _,gy,_,x,y,z = unit:GetPos(0, true)
+	gy = spGetGroundHeight(x, z)
 	local switch = false
 	if test then
 		switch = os.clock()%period > period/2
@@ -1761,23 +1763,23 @@ local function InitGL()
 		if NEW_METHOD then
 			obj.Draw = function(self, mx,my, color, alpha)
 				-- debugging icon center
-				-- glColor(1,1,1,1)
-				-- glTexture(0, false)
-				-- gl.TexRect(mx-1, my-1, mx+1, my+1)
+				glColor(1,1,1,1)
+				glTexture(0, false)
+				gl.TexRect(mx-1, my-1, mx+1, my+1)
 				-----
-				if currentAtlas ~= self.atlas then
-					currentAtlas = self.atlas
-					glTexture(0, currentAtlas)
-				end
-				local a = alpha or color[4]
-				if color ~= lastColor or a ~= lastA then
-					lastColor, lastA = color, a
-					glColor(color[1]*a, color[2]*a, color[3]*a, a)
-				end
-				local x, y = floor(mx + self.offX + 0.5) , floor(my + self.offY --[[- (useFinePos and 4 or 0)]] + 0.5)
-				local w, h = self.hw, self.hh
-				w, h = w * scale, h * scale
-				glTexRect(x - w, y - h, x + w, y + h, self.u1, self.v1, self.u2, self.v2)
+				-- if currentAtlas ~= self.atlas then
+				-- 	currentAtlas = self.atlas
+				-- 	glTexture(0, currentAtlas)
+				-- end
+				-- local a = alpha or color[4]
+				-- if color ~= lastColor or a ~= lastA then
+				-- 	lastColor, lastA = color, a
+				-- 	glColor(color[1]*a, color[2]*a, color[3]*a, a)
+				-- end
+				-- local x, y = floor(mx + self.offX + 0.5) , floor(my + self.offY --[[- (useFinePos and 4 or 0)]] + 0.5)
+				-- local w, h = self.hw, self.hh
+				-- w, h = w * scale, h * scale
+				-- glTexRect(x - w, y - h, x + w, y + h, self.u1, self.v1, self.u2, self.v2)
 				-- TODO Delete individual textures once tests are not needed
 			end
 		elseif GetListCentered then
