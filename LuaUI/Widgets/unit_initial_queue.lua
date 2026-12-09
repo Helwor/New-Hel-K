@@ -523,6 +523,7 @@ local function DrawUnitDef(uDefID, uTeam, ux, uy, uz, rot)
 		glTranslate(ux, uy, uz)
 		glRotate(rot, 0, 1, 0)
 		glUnitShape(uDefID, uTeam, false, false, true)
+		glUnitShape(uDefID, uTeam, false, true, false) -- ENGINGE (BUG?) FIX gl state of previous glUnitShape leave wrong gl state (?) and makes the ghost placement replacer widget draw model with too much opacity
 	glPopMatrix()
 
 	glLighting(false)
@@ -638,7 +639,7 @@ local function DrawWorldFunc()
 	if gameStarted and not debugging then
 		return
 	end
-
+	gl.PushAttrib(GL.DEPTH_BUFFER_BIT + GL.CURRENT_BIT + GL.LIGHTING_BIT)
 	glLineWidth(1.49) -- 
 
 	-- We need data about currently selected building, for drawing clashes etc
@@ -736,6 +737,7 @@ local function DrawWorldFunc()
 	-- Reset gl
 	glColor(1.0, 1.0, 1.0, 1.0)
 	glLineWidth(1.0)
+	gl.PopAttrib()
 end
 
 
