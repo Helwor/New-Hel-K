@@ -12,7 +12,7 @@ function widget:GetInfo()
 end
 local water_lava = (Game.waterDamage or 0) > 3 or gl.GetMapRendering('voidWater')
 local sig = '['..widget:GetInfo().name..']: '
-local slowUpdate = 150 -- 150 frames 5 sec
+local slowUpdate = 30 -- frames to update ssbo, happening when ground change has been detected
 
 local active = false
 local dispatchSize2D = 8 -- can be upped but need to change the shader compute. if gpu have > 64 threads but the computing anyway is very light
@@ -26,19 +26,24 @@ local intensity = 0.14 -- used for new gl.Blending(GL.ONE GL.ONE) instead of gl.
 ------
 -- debugging
 -- local resolution = 16 -- big impact on perf
-local botpass = 18
+
+
 local off_step = 8
 local texlod = 1
 local mode = 'normal'
 local checker = false
 local highlight_back = false
 local cull_back = true
+local debug_normals = false
+local debug_pass = false
 ------
 local triangle_strip = true
 
 local luaShaderDir = "LuaUI/Widgets/Include/"
 local LuaShader = VFS.Include(luaShaderDir .. "LuaShader.lua")
 VFS.Include(luaShaderDir .. "instancevbotable.lua")
+
+local forceUpdateDate = 1796898944
 
 local factoryDefs = {}
 do
@@ -81,11 +86,52 @@ local mapShader, compShader, decalShader
 local tex
 -------
 local updateVBOs = false
+local newGround = false
 local newCompute = true
 local newDecal = true
 local force_update = true
 local use_decal = true
+local initialized = false
 -------
+-- "degrés" de moveDefs -> pente moteur (1 - ny), même formule que MoveDefHandler
+local function MaxSlopeToEngine(maxslope)
+	return 1 - math.cos(math.rad(math.min(maxslope * 1.5, 90)))
+end
+local function DegToEngineSlope(deg) -- vrai angle -> pente moteur
+	return 1 - math.cos(math.rad(deg))
+end
+
+local vehpass, botpass = MaxSlopeToEngine(18), MaxSlopeToEngine(36)
+local spiderminheight, botminheight = 16, 22
+local minslope = DegToEngineSlope(12.5) -- en dessous, rien n'est affiché (remplace l'ancien 2.5)
+
+do
+	local ok, moveDefs = pcall(VFS.Include, 'gamedata/moveDefs.lua')
+	if ok and type(moveDefs) == 'table' then
+		for k, t in pairs(moveDefs) do -- pairs : marche que la table soit un tableau ou indexée par nom
+			local name = t.name or k
+			local slope = t.maxslope or t.maxSlope
+			local depth = t.maxwaterdepth or t.maxWaterDepth
+			if name == 'KBOT2' then
+				botpass = slope and MaxSlopeToEngine(slope) or botpass
+				botminheight = depth or botminheight
+			elseif name == 'TANK2' then
+				vehpass = slope and MaxSlopeToEngine(slope) or vehpass
+			elseif name == 'TKBOT2' then
+				spiderminheight = depth or spiderminheight
+			end
+		end
+	end
+	Echo(sig .. string.format('vehpass %.4f  botpass %.4f  spider %d  bot %d', vehpass, botpass, spiderminheight, botminheight))
+end
+
+local function SetPassUniforms()
+	mapShader:SetUniform("vehpass", vehpass)
+	mapShader:SetUniform("botpass", botpass)
+	mapShader:SetUniform("minslope", minslope)
+	mapShader:SetUniform("spiderheight", -spiderminheight)
+	mapShader:SetUniform("botheight", -botminheight)
+end
 
 options = {}
 options_path = 'Hel-K/' .. widget.GetInfo().name
@@ -109,6 +155,33 @@ options.use_decal = {
 		use_decal = self.value
 	end,
 	category = 'user',
+}
+
+
+options.debug_normals = {
+	name = 'Debug Normals',
+	desc = 'Show decoded normals as colors',
+	type = 'bool',
+	value = debug_normals,
+	OnChange = function(self)
+		debug_normals = self.value
+		newDecal = true
+	end,
+	dev = true,
+	category = 'dev',
+}
+
+options.debug_pass = {
+	name = 'Debug Passing limit',
+	desc = 'Show decoded normals as colors',
+	type = 'bool',
+	value = debug_pass,
+	OnChange = function(self)
+		debug_pass = self.value
+		newDecal = true
+	end,
+	dev = true,
+	category = 'dev',
 }
 
 options.mode = {
@@ -234,21 +307,6 @@ options.intensity = {
 	category = 'user',
 }
 
-options.botpass = {
-	name = "Bot Pass Threshold",
-	type = 'number',
-	value = botpass,
-	min = 12, max = 20, step = 0.1,
-	update_on_the_fly = true,
-	OnChange = function(self)
-		botpass = self.value
-		newCompute = true
-		newDecal = true
-	end,
-	dev = true,
-	category = 'dev',
-}
-
 options.off_step = {
 	name = "Comparaison Step",
 	type = 'number',
@@ -318,10 +376,21 @@ local function zeroTable(n)
 	end
 	return t
 end
+
+local function EchoSlopeAtMouse()
+	local mx, my = Spring.GetMouseState()
+	local _, pos = Spring.TraceScreenRay(mx, my, true)
+	if not pos then return end
+	local nx, ny, nz = Spring.GetGroundNormal(pos[1], pos[3])
+	local h = math.sqrt(nx * nx + nz * nz)
+	Echo(sig .. string.format('tan = %.3f  (%.1f°)', h / ny, math.deg(math.atan2(h, ny))))
+end
+
 local function ComputeSlopes()
 	-- Echo('new compute', math.round(os.clock()))
 	newCompute = false
 	gl.Texture(0, "$heightmap")
+	gl.Texture(1, "$normals")
 	compShader:Activate()
 	compShader:SetUniform("off_step", off_step)
 	compShader:SetUniform("texlod", texlod)
@@ -334,6 +403,7 @@ local function ComputeSlopes()
 	force_update = false
 	newDecal = true
 	gl.Texture(0, false)
+	gl.Texture(1, false)
 end
 
 local function UpdateVBOs()
@@ -366,7 +436,7 @@ local function UpdateVBOs()
 	mapVAO32:AttachVertexBuffer(mapVBO32)
 	mapVAO32:AttachIndexBuffer(indexVBO)
 	---------
-	local sizeX, sizeZ = Game.mapSizeX / 16, Game.mapSizeZ / 16
+	local sizeX, sizeZ = Game.mapSizeX / 16 + 1, Game.mapSizeZ / 16 + 1
 	if mapVBO then
 		mapVBO:Delete()
 	end
@@ -420,6 +490,7 @@ local function MakeComputeShader()
 		cssrcpath = "LuaUI/Widgets/Shaders/pregame_pathmap.comp.glsl",
 		uniformInt = {
 			heightmapTex = 0,
+			normmapTex = 1,
 		},
 		uniformFloat = {
 			invMapSize = {1.0/Game.mapSizeX, 1.0/Game.mapSizeZ},
@@ -445,6 +516,7 @@ local function MakeMapShader()
 		fssrcpath = "LuaUI/Widgets/Shaders/pregame_pathmap.frag.glsl",
 		uniformInt = {
 			heightmapTex = 0,
+			normmapTex = 1,
 		},
 		uniformFloat = {
 			invMapSize = {1.0/Game.mapSizeX, 1.0/Game.mapSizeZ},
@@ -462,15 +534,14 @@ local function MakeMapShader()
 end
 
 local function MakeDecalShader()
-	local decalInclude = [[
-	if (worldPos.y <= -16.0 && fragColor.r > 0.0){
-		fragColor.r = 0.0;
-	} else if (worldPos.y > -16.0 && fragColor.g > 0.0) {
-		fragColor.g = 0.0;
-	}
 
-]]
-
+	local decalInclude = string.format([[
+		if (worldPos.y <= %.1f && fragColor.r > 0.0){
+			fragColor.r = 0.0;
+		} else if (worldPos.y > %.1f && fragColor.g > 0.0) {
+			fragColor.g = 0.0;
+		}
+	]], -spiderminheight, -spiderminheight)
 
 	local decalShaderFrag = VFS.LoadFile('LuaUI/Widgets/Shaders/api_ground_decal_drawer.frag.glsl')
 	if not decalShaderFrag then
@@ -502,6 +573,7 @@ local function MakeDecalShader()
 end
 
 local function initgl4()
+	initialized = true
 	if not gl.CreateShader then
 		goodbye("Cannot create shader")
 		return
@@ -550,11 +622,15 @@ local function CreateHeatmapTex()
 		-- gl.Blending(GL.SRC_ALPHA, GL.ONE)
 		gl.Texture(0, "$heightmap")
 		mapShader:Activate()
+		SetPassUniforms()
+		mapShader:SetUniform("lod32", 0)
+		mapShader:SetUniform("debug_normals", debug_normals and 1 or 0)
+		mapShader:SetUniform("debug_pass", debug_pass and 1 or 0)
+		mapShader:SetUniform("off_step", off_step)
 		mapShader:SetUniform("checker", checker and 1 or 0)
 		mapShader:SetUniform("texture_mode", 1)
 		mapShader:SetUniform("highlight_back", 0)
 		mapShader:SetUniform("intensity", intensity)
-		mapShader:SetUniform("botpass", botpass)
 		mapShader:SetUniform("water_lava", water_lava and 1 or 0)
 
 		local vao, num
@@ -575,6 +651,7 @@ local function CreateHeatmapTex()
 	end)
 	gl.GenerateMipmap(tex)
 end
+
 
 local function DrawHeatMap()
 	-- dont show back of triangles
@@ -599,15 +676,21 @@ local function DrawHeatMap()
 	gl.PolygonOffset(poly_offset_fact, poly_offset)
 
 	gl.Texture(0, "$heightmap") -- used as sampler by the shader
+	-- gl.Texture(1, "$map_gbuffer_normtex") -- used as sampler by the shader
+	gl.Texture(1, "$normals") -- used as sampler by the shader
 
 	mapShader:Activate()
+	SetPassUniforms()
+	mapShader:SetUniform("lod32", vao == mapVAO32 and 1 or 0)
+	mapShader:SetUniform("debug_normals", debug_normals and 1 or 0)
+	mapShader:SetUniform("debug_pass", debug_pass and 1 or 0)
+	mapShader:SetUniform("off_step", off_step)
 	-- mapShader:SetUniform("resolution", resolution)
 	mapShader:SetUniform("highlight_back", highlight_back and 1 or 0)
 	mapShader:SetUniform("depth_pow", depth_pow)
 	mapShader:SetUniform("depth_mul", depth_mul)
 	mapShader:SetUniform("intensity", intensity)
-	mapShader:SetUniform("botpass", botpass)
-	mapShader:SetUniform("texlod", botpass)
+	mapShader:SetUniform("texlod", texlod)
 	mapShader:SetUniform("texture_mode", 0)
 	mapShader:SetUniform("water_lava", water_lava and 1 or 0)
 
@@ -632,6 +715,7 @@ local function DrawHeatMap()
 
 	gl.PolygonOffset(0, 0)
 	gl.Texture(0, false)
+	gl.Texture(1, false)
 	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
 	gl.DepthTest(false)
 	gl.Culling(false)
@@ -639,14 +723,31 @@ local function DrawHeatMap()
 	gl.StencilTest(false)
 	gl.Clear(GL.STENCIL_BUFFER_BIT, 0)
 end
+
+
+function widget:UnsyncedHeightMapUpdate(x1, z1, x2, z2)
+	newGround = 0.3
+end
+
+
 function widget:GameFrame(f)
-	if f%slowUpdate == 0 then
+	if f%slowUpdate == 0 and newGround then
 		newCompute = true
+		newGround = false
 	end
 end
-function widget:Update() -- get the option values before Initializing
-	initgl4()
-	widgetHandler:RemoveWidgetCallIn('Update', widget)
+
+function widget:Update(dt) -- get the option values before Initializing
+	if not initialized then
+		initgl4()
+	end
+	if newGround then
+		newGround = newGround - dt
+		if newGround <= 0 then
+			newCompute = true
+			newGround = false
+		end
+	end
 end
 
 function widget:DrawWorldPreUnit()
