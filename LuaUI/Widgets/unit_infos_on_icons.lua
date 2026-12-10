@@ -2,7 +2,7 @@ local ver = 2.0
 -- require api_has_view_changed.lua
 -- require lib_funcs
 -- can use command_tracker.lua
--- can use modified vanilla gui_epic_penu.lua
+-- can use modified vanilla gui_epic_menu.lua
 function widget:GetInfo()
 	return {
 		name      = "Infos On Icons",
@@ -1804,7 +1804,6 @@ local function InitGL()
 	end
 	if NEW_METHOD then
 		objNumbers.Draw = function(self, mx,my, color, alpha, numbers)
-			local a = alpha or color[4]
 			local a = alpha or color[4]
 			if color ~= lastColor or a ~= lastA then
 				lastColor, lastA = color, a
