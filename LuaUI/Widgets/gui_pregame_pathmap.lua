@@ -307,21 +307,6 @@ options.intensity = {
 	category = 'user',
 }
 
-options.off_step = {
-	name = "Comparaison Step",
-	type = 'number',
-	value = off_step,
-	min = 4, max = 32, step = 0.1,
-	update_on_the_fly = true,
-	OnChange = function(self)
-		off_step = self.value
-		newCompute = true
-		newDecal = true
-	end,
-	dev = true,
-	category = 'dev',
-}
-
 options.texlod = {
 	name = "Texture LOD",
 	type = 'number',
@@ -330,7 +315,6 @@ options.texlod = {
 	update_on_the_fly = true,
 	OnChange = function(self)
 		texlod = self.value
-		newCompute = true
 		newDecal = true
 	end,
 	dev = true,
@@ -389,12 +373,8 @@ end
 local function ComputeSlopes()
 	-- Echo('new compute', math.round(os.clock()))
 	newCompute = false
-	gl.Texture(0, "$heightmap")
-	gl.Texture(1, "$normals")
+	gl.Texture(0, "$normals")
 	compShader:Activate()
-	compShader:SetUniform("off_step", off_step)
-	compShader:SetUniform("texlod", texlod)
-	compShader:SetUniform("force_update", force_update and 1 or 0)
 	local groupsX = math.ceil((Game.mapSizeX/16) / dispatchSize2D)
 	local groupsY = math.ceil((Game.mapSizeZ/16) / dispatchSize2D)
 	gl.DispatchCompute(groupsX, groupsY, 1)
@@ -403,7 +383,6 @@ local function ComputeSlopes()
 	force_update = false
 	newDecal = true
 	gl.Texture(0, false)
-	gl.Texture(1, false)
 end
 
 local function UpdateVBOs()
@@ -489,13 +468,10 @@ local function MakeComputeShader()
 	compShader = LuaShader.CheckShaderUpdates({
 		cssrcpath = "LuaUI/Widgets/Shaders/pregame_pathmap.comp.glsl",
 		uniformInt = {
-			heightmapTex = 0,
-			normmapTex = 1,
+			normmapTex = 0,
 		},
 		uniformFloat = {
-			invMapSize = {1.0/Game.mapSizeX, 1.0/Game.mapSizeZ},
-			mapSize = {Game.mapSizeX, Game.mapSizeZ},
-			mapCenter = {Game.mapSizeX / 2, Game.mapSizeZ / 2},
+			invHeightSize = {1.0 / (Game.mapSizeX + 8), 1.0 / (Game.mapSizeZ + 8)}, -- $normals and $heightmap have actually one more row and col
 		},
 		shaderConfig = {},
 		shaderName = sig.." compute Shader GL4"
@@ -520,6 +496,7 @@ local function MakeMapShader()
 		},
 		uniformFloat = {
 			invMapSize = {1.0/Game.mapSizeX, 1.0/Game.mapSizeZ},
+			invHeightSize = {1.0 / (Game.mapSizeX + 8), 1.0 / (Game.mapSizeZ + 8)}, -- $normals and $heightmap have actually one more row and col
 			mapCenter = {Game.mapSizeX / 2, Game.mapSizeZ / 2},
 			alpha = alpha,
 		},
@@ -578,6 +555,10 @@ local function initgl4()
 		goodbye("Cannot create shader")
 		return
 	end
+	local info = gl.TextureInfo("$normals")
+	if info and (info.xsize ~= Game.mapSizeX / 8 + 1 or info.ysize ~= Game.mapSizeZ / 8 + 1) then
+		Echo(sig .. '[WARN] $normals unexpected size: ' .. info.xsize .. 'x' .. info.ysize)
+	end
 	MakeDecalShader()
 	return UpdateVBOs() and MakeComputeShader() and MakeMapShader()
 end
@@ -626,7 +607,6 @@ local function CreateHeatmapTex()
 		mapShader:SetUniform("lod32", 0)
 		mapShader:SetUniform("debug_normals", debug_normals and 1 or 0)
 		mapShader:SetUniform("debug_pass", debug_pass and 1 or 0)
-		mapShader:SetUniform("off_step", off_step)
 		mapShader:SetUniform("checker", checker and 1 or 0)
 		mapShader:SetUniform("texture_mode", 1)
 		mapShader:SetUniform("highlight_back", 0)
@@ -684,7 +664,6 @@ local function DrawHeatMap()
 	mapShader:SetUniform("lod32", vao == mapVAO32 and 1 or 0)
 	mapShader:SetUniform("debug_normals", debug_normals and 1 or 0)
 	mapShader:SetUniform("debug_pass", debug_pass and 1 or 0)
-	mapShader:SetUniform("off_step", off_step)
 	-- mapShader:SetUniform("resolution", resolution)
 	mapShader:SetUniform("highlight_back", highlight_back and 1 or 0)
 	mapShader:SetUniform("depth_pow", depth_pow)
@@ -749,7 +728,6 @@ function widget:Update(dt) -- get the option values before Initializing
 		end
 	end
 end
-
 function widget:DrawWorldPreUnit()
 	if Spring.IsGUIHidden() then
 		return

@@ -12,6 +12,7 @@ layout (location = 0) in vec2 xyworld_xyfract;
 uniform sampler2D heightmapTex;
 uniform sampler2D normmapTex;
 uniform vec2  invMapSize;
+uniform vec2 invHeightSize;
 uniform float lod32;
 uniform vec2  mapCenter;
 uniform float depth_mul;
@@ -53,7 +54,7 @@ void main() {
 		worldPos.xz = mapCenter * (1.0 + xyworld_xyfract);
 		cell = clamp(ivec2(round((xyworld_xyfract * 0.5 + 0.5) * vec2(gridSize))), ivec2(0), gridSize - 1);
 	}
-	height = textureLod(heightmapTex, worldPos.xz * invMapSize, texlod).x;
+	height = textureLod(heightmapTex, (worldPos.xz + 4.0) * invHeightSize, texlod).x;
 	worldPos.y = height + 0.1;
 	ssbo_index = cell.y * gridSize.x + cell.x;
 	slope = slopes[ssbo_index / 4][ssbo_index % 4];
