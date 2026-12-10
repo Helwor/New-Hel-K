@@ -38,6 +38,7 @@ Implementations:
 	- add .readOnly for table options, self explanatory
 	- add .forceResetDate for the dev to induce an option reset when required
 	- implement CallbackManager for options change, now only for callback widget.DevOptions(bool) (dev options)
+	- add .order to insert option at custom position
 Convenience:
 	- added a main menu caption when at root
 	- menu window is minizable (clicking on title bar shrink the window to its title) requires chili_addon
@@ -703,19 +704,28 @@ local function otget(t, key)
 	return nil
 end
 
-local function otset(t, key, val)
+local function otset(t, key, val, order)
 	for i = 1, #t do
 		if t[i][1] == key then --key stored in index 1, while value at index 2
 			if val == nil then
 				table.remove( t, i )
 			else
 				t[i][2] = val
+				if order then
+					order = math.min(#t, order)
+					table.insert(t, order, table.remove(t, i))
+				end
 			end
 			return
 		end
 	end
 	if val ~= nil then
-		t[#t+1] = {key, val}
+		if order then
+			order = math.min(#t + 1, order)
+			table.insert(t, order, {key, val})
+		else
+			t[#t+1] = {key, val}
+		end
 	end
 end
 local function otvalidate(t)
@@ -1983,7 +1993,7 @@ local function AddOption(path, option, wname, options, alphabetical ) --Note: th
 		end
 	end
 
-	otset( pathoptions[path], wname..option.key, option )--is used for remake epicMenu's button(s)
+	otset( pathoptions[path], wname..option.key, option, option.order )--is used for remake epicMenu's button(s)
 
 	-- hax
 	if hackyOptionMemoryWhitelist[option.name] then
@@ -4503,13 +4513,13 @@ function widget:Initialize()
 	AddOption('', {type = 'label', name = '', value = '', key = ''})
 	
 	-- About button
-	--AddOption('Settings', {
-	--    type = 'text',
-	--    name = 'About',
-	--    value = gameInfoText,
-	--    --desc = "about game",
-	--    key = 'About',
-	--})
+	AddOption('', {
+	   type = 'text',
+	   name = 'About',
+	   value = gameInfoText,
+	   key = 'About',
+	   order = 1,
+	})
 	
 	-- Clears all saved settings of custom widgets stored in crudemenu's config
 	WG.crude.ResetSettings = function()
