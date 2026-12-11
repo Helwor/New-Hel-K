@@ -317,7 +317,8 @@ local showTidal = false
 if not confdata.description then confdata.description = '' end
 local gameInfoText = ''
 	..Game.modName ..br..br
-	..'Spring Engine version: '..Spring.Utilities.GetEngineVersion()..br..br
+	..'Spring Engine: '..Spring.Utilities.GetEngineVersion()..br..br
+	..'openGL: '.. Platform.glVersionNum..br
 	..'Map: ' ..Game.mapName ..br
 	
 	..'    Size: '..Game.mapX..' x '..Game.mapY..br
