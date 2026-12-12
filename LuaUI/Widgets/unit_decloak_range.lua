@@ -210,7 +210,7 @@ local function Init() -- mandatoy ! creating those drawing lists at loading may 
 				gl.StencilFunc(GL.EQUAL, 0, 1)
 			end
 		)
-
+		gl.Utilities.StartMergingVolumes = function() gl.CallList(list.mergeVolumes) end
 		list.mergeVolumesEnd = gl.CreateList(
 			function ()
 				gl.DepthTest(false)
@@ -219,6 +219,7 @@ local function Init() -- mandatoy ! creating those drawing lists at loading may 
 				gl.Clear(GL.STENCIL_BUFFER_BIT)
 			end
 		)
+		gl.Utilities.EndMergingVolumes = function() gl.CallList(list.mergeVolumesEnd) end
 
 
 
