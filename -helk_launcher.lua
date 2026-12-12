@@ -245,6 +245,10 @@ _G = getfenv(newproxy)
 _G.HELK_DIR = HELK_DIR
 _G.CORE_SUB_DIR = CORE_SUB_DIR
 
-VFS.Include(HELK_DIR .. ENTRY_POINT, nil, VFS.RAW_FIRST)
+local success, err = pcall(VFS.Include, HELK_DIR .. ENTRY_POINT, nil, VFS.RAW_FIRST)
+if not success then
+	Echo(sig..'[FATAL] Hel-K Core Failed to install: '..tostring(err))
+	return
+end
 
 widget.status = 'Hel-K Detected at ' .. HELK_DIR .. ' and successfully installed.'
