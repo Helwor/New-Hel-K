@@ -1,12 +1,13 @@
+local description_extra = ''
 function widget:GetInfo()
 	return {
 		name    = "Hel-K Launcher",
-		desc    = "Inject Hel-K system before other widgets load, file name must start with -",
+		desc    = "Inject Hel-K system before other widgets load, file name must start with -" .. description_extra,
 		author  = "Helwor",
 		date    = "2026",
 		license = "GNU GPL v2 or later",
 		layer   = -1e36, -- currently layer does matter only for the callins order, but maybe in the future, a preloading of the getinfo will order the loading of widgets
-		alwaysStart = true,
+		-- alwaysStart = true,
 		enabled = true,
 		handler = true,
 	}
@@ -19,7 +20,7 @@ options_path = widget.GetInfo().name
 options = {
 	active = {
 		name = 'Active',
-		desc = 'Toggling will reload immediately LuaUI',
+		desc = 'Toggling will reload immediately LuaUI'..description_extra,
 		type = 'bool',
 		value = true,
 		OnChange = function(self)
@@ -27,10 +28,22 @@ options = {
 				Spring.SendCommands('luaui reload')
 			end
 		end
-	}
+	},
+
 }
 
-
+local function Warn(msg)
+	description_extra = description_extra .. '\n' .. msg
+	if not options.warn then
+		options.warn = {
+			name = '[WARNING]',
+			type = 'text',
+			value = '',
+		}
+	end
+	options.warn.value = options.warn.value..msg..'\n'
+	Echo(msg)
+end
 
 
 function widget:Update()
@@ -46,7 +59,7 @@ if VFS.FileExists(CONFIG_FILENAME) then
 	if epicConf and options.active then
 		local key = 'epic_' .. widget.GetInfo().name:gsub(' ', '_') .. '_active'
 		if epicConf[key] == false then
-			Echo(sig..'User disabled Hel-K, installation cancelled.')
+			Warn(sig..'User disabled Hel-K, installation cancelled.')
 			return
 		end
 	end
@@ -111,7 +124,7 @@ end
 
 local okreason = IsZKGame()
 if not okreason then
-	Echo(sig .. 'No Zerok-K game detected. Installation aborted.')    
+	Warn(sig .. 'No Zerok-K game detected. Installation aborted (see infolog.txt).')    
 	return true
 else
 	Echo(sig .. 'Zero-K based game detected (' .. okreason .. '). Proceeding install...')
@@ -227,17 +240,17 @@ if HELK_DIR then
 	Echo(sig.. checked .. ' directories have been checked in ' .. time ..  ' seconds.')
 	local location = (HELK_DIR == '' and 'game install root' or HELK_DIR)
 	if HELK_DIR == '' or HELK_DIR == 'LuaUI/' or HELK_DIR == 'LuaUI/Widgets/' then
-	    Echo(sig .. '[FATAL] Hel-K folder found as ' ..  location ..' but must live in its own dedicated folder, not in the game folders themselves. ')
+	    Warn(sig .. '[FATAL] Hel-K folder found as ' ..  location ..' but must live in its own dedicated folder, not in the game folders themselves. ')
 	    return
 	end
 	Echo(sig .. 'Hel-K location set to ' .. HELK_DIR)
 else
 	if levelout then
-		Echo(sig .. '[FATAL] Search has checked ' .. checked .. ' directories ' .. level .. ' levels deep and found nothing!')
+		Warn(sig .. '[FATAL] Search has checked ' .. checked .. ' directories ' .. level .. ' levels deep and found nothing!')
 	elseif timeout then
-		Echo(sig..'[FATAL] Recursion search taking too long: '.. totaltime.. '. Search stopped at level ' .. level .. ' with ' .. checked .. 'directories checked.')
+		Warn(sig..'[FATAL] Recursion search taking too long: '.. totaltime.. '. Search stopped at level ' .. level .. ' with ' .. checked .. 'directories checked.')
 	end
-	Echo(sig..'[FATAL] Make sure you placed your Hel-K folder not too deep in your game install (max depth search: '..max_recursion ..')')
+	Warn(sig..'[FATAL] Make sure you placed your Hel-K folder not too deep in your game install (max depth search: '..max_recursion ..')')
 	return
 end
 
@@ -245,9 +258,9 @@ _G = getfenv(newproxy)
 _G.HELK_DIR = HELK_DIR
 _G.CORE_SUB_DIR = CORE_SUB_DIR
 
-local success, err = pcall(VFS.Include, HELK_DIR .. ENTRY_POINT, nil, VFS.RAW_FIRST)
+local success, err = pcall(oriInclude, HELK_DIR .. ENTRY_POINT, nil, VFS.RAW_FIRST)
 if not success then
-	Echo(sig..'[FATAL] Hel-K Core Failed to install: '..tostring(err))
+	Warn(sig..'[FATAL] Hel-K Core Failed to install (old replay?): '..tostring(err))
 	return
 end
 
