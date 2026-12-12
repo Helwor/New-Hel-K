@@ -257,8 +257,8 @@ end
 _G = getfenv(newproxy)
 _G.HELK_DIR = HELK_DIR
 _G.CORE_SUB_DIR = CORE_SUB_DIR
-
-local success, err = pcall(oriInclude, HELK_DIR .. ENTRY_POINT, nil, VFS.RAW_FIRST)
+-- VFS.Include(HELK_DIR .. ENTRY_POINT, nil, VFS.RAW_FIRST)
+local success, err = pcall(VFS.Include, HELK_DIR .. ENTRY_POINT, getfenv(), VFS.RAW_FIRST)
 if not success then
 	Warn(sig..'[FATAL] Hel-K Core Failed to install (old replay?): '..tostring(err))
 	return

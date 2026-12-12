@@ -136,7 +136,7 @@ if not widgetFiles then
 	return
 end
 
-local source = debug.getinfo(3).source -- 1 = core, 2 = VFS.Include, 3 = launcher
+local source = debug.getinfo(4).source -- 1 = core, 2 = VFS.Include, 3 = pcall, 4 = launcher
 local this_widget_file = source:match('[/\\]([^/\\]+%.lua)$')
 
 if not this_widget_file then

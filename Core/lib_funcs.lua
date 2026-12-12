@@ -64,18 +64,17 @@ local loadstring        = loadstring
 local char              = string.char
 local os                = os
 local io                = io
-local CMD          = CMD
-local Game         = Game
-local UnitDefs     = UnitDefs
-local UnitDefNames = UnitDefNames
-local FeatureDefs  = FeatureDefs
-local Script       = Script
+local CMD               = CMD
+local Game              = Game
+local UnitDefs          = UnitDefs
+local UnitDefNames      = UnitDefNames
+local FeatureDefs       = FeatureDefs
+local Script            = Script
 local WG                = WG
 local VFS               = VFS
 local clock             = os.clock
 local LUAUI_DIRNAME     = LUAUI_DIRNAME
 local gl                = gl
-
 local glVertex     = gl.Vertex
 local _G = getfenv(newproxy)
 
