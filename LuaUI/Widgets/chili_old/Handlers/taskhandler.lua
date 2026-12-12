@@ -322,7 +322,7 @@ function TaskHandler.SwitchMethod(newMethod)
     end
     newMethodUsed = newMethod
     Echo('Chili is now using ' .. (newMethod and 'new' or 'old') .. ' update method.')
-    if options.debugUpdates.value then
+    if options and options.debugUpdates.value then -- FIXME options don't exist when using old replay
         TaskHandler.DebugUpdates(true)
     end
 end
