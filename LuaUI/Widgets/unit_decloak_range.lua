@@ -9,8 +9,8 @@ function widget:GetInfo()
 		enabled   = true,
 	}
 end
-
 VFS.Include("LuaRules/Utilities/glVolumes.lua")
+local forceResetDate = 1797095680
 local Echo = Spring.Echo
 
 local gl						= gl
@@ -44,7 +44,7 @@ local selectionCanCloak		= false
 local spec, fullview		= Spring.GetSpectatingState()
 local myPlayerID, myTeamID
 
-local merged, useSphere		= true, false -- defaults
+local merged, useSphere		= true, true -- defaults
 
 options_path = 'Settings/Interface/Defence and Cloak Ranges'
 helk_path = 'Hel-K/' .. widget:GetInfo().name
@@ -86,6 +86,7 @@ options = {
 		OnChange = function(self)
 			useSphere = self.value
 		end,
+		forceResetDate = forceResetDate,
 		path = helk_path,
 	},
 }
