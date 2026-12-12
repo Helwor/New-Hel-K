@@ -835,6 +835,7 @@ local function FindPlacementAround(px,pz,placed,pid,_p,lookingForFlat,customElev
 	-- just simulating
 	local dismiss = {}
 	local sizeX, sizeZ = p.sizeX, p.sizeZ
+	local lastPointY
 	local find = function(layer,offx,offz)
 		local movx, movz, offmap = groundModule:clamp(px+offx, pz+offz, sizeX, sizeZ)
 		if offmap then
@@ -861,10 +862,11 @@ local function FindPlacementAround(px,pz,placed,pid,_p,lookingForFlat,customElev
 				if blockingStruct then
 					dismiss[blockingStruct] = true
 				else
-					if not lookingForFlat or not sloppedTerrain then
+					if (not lookingForFlat or not sloppedTerrain) and (not lastPointY or lastPointY < pointY) then
 						thisNeedTerra = _needTerra
 						minDist, found.layer = fDist, layer
 						found[1], found[2], found[3] = movx, pointY, movz
+						lastPointY = pointY
 					end
 				end
 			end
