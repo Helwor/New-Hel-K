@@ -35,6 +35,7 @@ local apiOrder = {
 	'api_range_renderer_gl4.lua',
 	'api_ground_decal_drawer.lua',
 	'api_placement_building_replacer.lua',
+	'api_keybind_changed.lua',
 }
 
 local importantWidgets = {
@@ -402,6 +403,26 @@ oriInclude(HELK_CORE_DIR .. "addon_handler_pong.lua")
 
 local InstallCallIn = oriInclude(HELK_CORE_DIR .. "callin_installer.lua")
 InstallCallIn('DrawBuildSquare', true, false, 'defID', 'x', 'z', 'facing', 'statuses')
+InstallCallIn('UpdateTimeOffset', false, true, 'timeOffset', 'drawSimRatio', 'presentedUpdateSecs')
+InstallCallIn('UnitArrivedAtGoal', false, false, 'unitID', 'defID', 'teamID')
+-- InstallCallIn('UnitMoveFailed', false, false, 'unitID', 'defID', 'teamID') -- ALREADY IN CAWIDGETS BUT DOENT WORK IN UNSYNCED AND REQUIRE Script.SetWatchUnit() VERY VERY SAD
+InstallCallIn('GameFramePost', false, false, 'frameNum')
+
+if not realHandler.actionHandler.HaveChatAction then realHandler.actionHandler.HaveChatAction = function() return true end end
+InstallCallIn('GotChatMsg', false, false, 'msg', 'playerID')
+
+InstallCallIn('KeyBindingsChanged', false, false)
+InstallCallIn('TextEditing', false, true, 'stringUtf8', 'start', 'length') -- NOT WORKING AS EXPECTED (VERY SAD) BUT PUT IT ANYWAY
+InstallCallIn('CameraRotationChanged', false, false, 'rotx', 'roty', 'rotz')
+InstallCallIn('CameraPositionChanged', false, false, 'camx', 'camy', 'camz')
+InstallCallIn('MiniMapRotationChanged', false, false, 'newRot', 'oldRot')
+InstallCallIn('MiniMapStateChanged', false, false, 'isMinimized', 'isMaximized', 'isSlaved') -- DONT SEEMS TO WORK (at least not with /minimap min 1 test)
+InstallCallIn('MiniMapGeometryChanged', false, false, 'x', 'y', 'width', 'height', 'oldX', 'oldY', 'oldWidth', 'oldHeight')
+InstallCallIn('ActiveCommandChanged', false, false, 'cmdID', 'cmdType')
+InstallCallIn('DrawUnit', true, true, 'unitID', 'drawMode') -- NOT WORKING (?) -- SAYS DEPRECATED (SAD)
+InstallCallIn('NanoParticleUpdate', true, false, 'events', 'eventCount', 'gameFrame') -- WORK BUT MIGHT NEED Spring setting NanoParticlesGL4 = 1
+InstallCallIn('VisibleAreaDamage', false, false, 'x', 'y', 'z', 'radius', 'endFrame', 'weaponDefID', 'strength')
+
 
 oriInclude(HELK_CORE_DIR .. "keycodes.lua")
 oriInclude(HELK_CORE_DIR .. "lib_funcs.lua", copy(getfenv()) )

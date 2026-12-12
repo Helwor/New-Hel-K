@@ -69,7 +69,7 @@ local Game         = Game
 local UnitDefs     = UnitDefs
 local UnitDefNames = UnitDefNames
 local FeatureDefs  = FeatureDefs
-
+local Script       = Script
 local WG                = WG
 local VFS               = VFS
 local clock             = os.clock
@@ -7355,7 +7355,9 @@ end
 
 ------------------ FUNCTIONMENT -------------------------
 
-
+function DelayByFrames(f, func, ...)
+	return Script.DelayByFrames(f, func, ...)
+end
 
 function Requires(widget, reqs)
 	local sig = '[' ..widget:GetInfo().name .. ']:'
@@ -7657,7 +7659,31 @@ do ----- Making Functions
 end
 
 ----------------------------------- DEBUGGING ----------------------------------------------------------
+function GetCallInList(echo)
+	local t = {}
+	for k, v in pairs(Script.GetCallInList()) do
+		t[#t+1] = v
+		v.name = k
+	end
 
+	table.sort(t, 
+		function(a, b)
+			if a.unsynced ~= b.unsynced then
+				return a.unsynced
+			end
+			if a.controller ~= b.controller then
+				return a.controller
+			end
+			return a.name:lower() < b.name:lower()
+		end
+	)
+	if echo then
+		for k, v in pairs(t) do
+			Echo(v.name, (v.unsynced and 'Uns' or 'S') .. 'ynced'.. (v.controller and ' (Controller)' or ''))
+		end
+	end
+	return t
+end
 
 function IncludeWithLocals(filePath)
 	local fileContent = VFS.LoadFile(filePath, VFS.RAW_FIRST)

@@ -75,11 +75,11 @@ if not (flexCallInMap and callInLists and reverseCallInMap and tracy) then
 	Echo(sig .. 'FAILED TO IMPLEMENT ' .. this .. ' -> MISSING UPVALUE: flexCallInMap', flexCallInMap, 'callInLists', callInLists, 'reverseCallInMap', reverseCallInMap, 'tracy', tracy)
 	return false
 end
-
-local function CreateCallInFunction(ciName, iter, isBlocking, ...)
+local callinList = Script.GetCallInList()
+local function CreateCallInFunction(ciName, iter, isController, ...)
 	local code = [[
 		-- ]]..ciName..[[(]]..writevararg(...)..[[)
-		local tracy, iter, isBlocking = tracy, iter, isBlocking
+		local tracy, iter, isController = tracy, iter, isController
 		return function(]]..writevararg('self', ...)..[[)
 			tracy.ZoneBeginN("W:]]..ciName..[[")
 			local ret
@@ -87,28 +87,32 @@ local function CreateCallInFunction(ciName, iter, isBlocking, ...)
 				tracy.ZoneBeginN("W:]]..ciName..[[:" .. w.whInfo.name)
 				ret =  w:]]..ciName..[[(]]..writevararg(...)..[[)
 				tracy.ZoneEnd()
-				if isBlocking and ret then
+				if isController and ret then
 					break
 				end
 			end
 			tracy.ZoneEnd()
-			if isBlocking then
+			if isController then
 				return ret
 			end
 		end
 	]]
 	local chunk = assert(loadstring(code))
-	setfenv(chunk, {iter = iter, tracy = tracy, isBlocking = isBlocking})
+	setfenv(chunk, {iter = iter, tracy = tracy, isController = isController})
 	local func = chunk()
 	setfenv(func, {})
 	return func
 end
 
-local function InstallCallIn(ciName, reverse, isBlocking, ...)
+local function InstallCallIn(ciName, reverse, isController, ...)
 	local subsig = '['..this..']: '
 	if widgetHandler[ciName .. 'List'] and widgetHandler[ciName] then
 		Echo(subsig .. ciName .. ' CallIn already implemented.')
 		return
+	end
+	local callin = callinList[ciName]
+	if not callin then
+		Echo(subsig .. '[WARN] The CallIn ' .. ciName .. ' doesn\'t seem to exists.')
 	end
 	local iter
 	if reverse then
@@ -120,8 +124,10 @@ local function InstallCallIn(ciName, reverse, isBlocking, ...)
 	end
 	table.insert(callInLists, ciName)
 	widgetHandler[ciName .. 'List'] = {}
-	widgetHandler[ciName] = CreateCallInFunction(ciName, iter, isBlocking, ...)
-	Echo(subsig .. 'Successfully installed '.. ciName ..'('..writevararg(...)..')')
+	isController = isController or callin and callin.controller
+	widgetHandler[ciName] = CreateCallInFunction(ciName, iter, isController, ...)
+	local typeCI = (callin and (callin.unsynced and 'Uns' or 'S')..'ynced ') or 'Custom '
+	Echo(subsig .. 'Successfully installed '.. typeCI .. (isController and '(controller) ' or '') .. ciName ..'('..writevararg(...)..')')
 end
 
 Echo(sig .. 'Successfully implemented ' .. this)
