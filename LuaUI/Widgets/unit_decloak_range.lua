@@ -35,7 +35,7 @@ local disabledColor_less		= { 0.9,0.5,0.3, drawAlpha/2}
 local cloakedColor_less			= { 0.4, 0.4, 0.9, drawAlpha/2} -- drawAlpha on purpose!
 
 local list = {}
-local DrawSphereInprint
+local DrawSphereImprint
 
 local decloakDist			= setmetatable({}, {__index = function(self, defID) rawset(self, defID, UnitDefs[defID].decloakDistance or false) end})
 local currentSelection		= false
@@ -139,7 +139,7 @@ end
 -- Implement sphere 
 
 local function Init() -- mandatoy ! creating those drawing lists at loading may cause visual glitches !
-	-- if not gl.Utilities.DrawMergedSphereInprint then
+	-- if not gl.Utilities.DrawMergedSphereImprint then
 		local function SphereVertex(x, y, z, neg)
 			if neg then
 				gl.Normal(-x, -y, -z)
@@ -269,7 +269,7 @@ local function Init() -- mandatoy ! creating those drawing lists at loading may 
 		end
 
 
-		local function MergeInprint(dlist)
+		local function MergeImprint(dlist)
 			glCallList(list.stencilMergeInp)
 			glCallList(dlist)
 			glCallList(list.stencilMergeInpApply)
@@ -277,11 +277,11 @@ local function Init() -- mandatoy ! creating those drawing lists at loading may 
 			glCallList(list.stencilMergeInpEnd)
 		end
 
-		function gl.Utilities.DrawMergedSphereInprint(x, y, z, radius) -- Draw ground inprint of spheres
+		function gl.Utilities.DrawMergedSphereImprint(x, y, z, radius) -- Draw ground inprint of spheres
 		  gl.PushMatrix()
 		  gl.Translate(x, y, z)
 		  gl.Scale(radius, radius, radius)
-		  MergeInprint(list.sphere)
+		  MergeImprint(list.sphere)
 		  gl.PopMatrix()
 		end
 	-- end
@@ -305,7 +305,7 @@ local function DrawDecloakRanges(pass, cloakeds, poses)
 		for unitID, radius in pairs(pass) do
 			glColor(cloakeds[unitID] and cloakedColor or disabledColor)
 			local pos = poses[unitID]
-			DrawSphereInprint(pos[1], pos[4], pos[3], radius)
+			DrawSphereImprint(pos[1], pos[4], pos[3], radius)
 		end
 
 	end
@@ -408,7 +408,7 @@ function widget:Initialize()
 	widget:PlayerChanged(myPlayerID)
 	widget:CommandsChanged()
 	Init()
-	DrawSphereInprint = gl.Utilities.DrawMergedSphereInprint
+	DrawSphereImprint = gl.Utilities.DrawMergedSphereImprint
 end
 
 -- function widget:Shutdown()
