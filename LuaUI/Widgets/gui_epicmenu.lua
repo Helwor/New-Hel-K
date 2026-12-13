@@ -1803,6 +1803,7 @@ local function AddOption(path, option, wname, options, alphabetical ) --Note: th
 			if self ~= option then
 				if option.updateInPlace then
 					option.value[1], option.value[2], option.value[3], option.value[4] = unpack(self.color)
+					option.value = option.value -- trigger the metatable, refresh the config to save
 				else
 					option.value = self.color
 				end
