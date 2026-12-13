@@ -240,7 +240,7 @@ Put this script in a NEW EMPTY folder inside your game install and run it again.
     FIRST=0
     if [ ! -f "$MANIFEST_PATH" ]; then
         FIRST=1
-        others=$(ls -A "$X" | grep -v -x -F -- "$SELF" | head -n 1)
+        others=$(ls -A "$X" | awk -v s="$SELF" '$0 != s && index($0, s ".backup") != 1' | head -n 1)
         if [ -n "$others" ] && [ ! -f "$X/helk_core.lua" ]; then
             fail "A first installation needs a NEW EMPTY folder, and this folder already contains other files.
 Create a new empty folder inside your game install, put this script in it and run it again."
