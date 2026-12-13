@@ -96,6 +96,13 @@ is_excluded() {
     return 1
 }
 
+has_arg() {   # has_arg WORD ARGS...
+    local w=$1 a
+    shift
+    for a in "$@"; do [ "$a" = "$w" ] && return 0; done
+    return 1
+}
+
 make_exec_if_script() { case "$1" in *.sh) chmod +x "$1" 2>/dev/null ;; esac; }
 
 # ---------------------------------------------------------------------
@@ -276,7 +283,23 @@ Create a new empty folder inside your game install, put this script in it and ru
         [ -f "$pkg/$r" ] || fail "The downloaded package is incomplete or has an unexpected layout (missing $r). Nothing was changed."
     done
 
-    : > "$TMP/pkglist.raw"
+    # ---- 2b. A newer version of this very script? ----------------------------
+    # If the package holds a different Hel-K_Update.sh than the one running,
+    # install it and restart with it. '--self-updated', given to the restarted
+    # copy, prevents any loop.
+    if ! has_arg '--self-updated' "$@" && [ -f "$pkg/Hel-K_Update.sh" ] && [ -f "$X/$SELF" ] \
+       && ! same_content "$pkg/Hel-K_Update.sh" "$X/$SELF"; then
+        echo
+        say 'A new version of this script is available.' "$C_YELLOW"
+        if [ "$DRY" = 1 ]; then
+            say 'DRY RUN: a real run would install it and restart with it. Stopping here, nothing was changed.' "$C_MAG"
+            return 0
+        fi
+        install_file "$pkg/Hel-K_Update.sh" "$X/$SELF" "$SELF" 'Hel-K_Update.sh' 0
+        say 'Restarting with the new version ...' "$C_YELLOW"
+        cleanup; trap - EXIT
+        exec bash "$X/$SELF" --self-updated "$@"
+    fi
     ( cd "$pkg" && find . -type f | sed 's|^\./||' ) | while IFS= read -r rel; do
         is_excluded "$rel" || printf '%s\n' "$rel"
     done | LC_ALL=C sort > "$TMP/pkglist"
