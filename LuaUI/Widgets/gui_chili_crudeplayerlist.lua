@@ -508,7 +508,7 @@ local function GiveResource(teamID, target, kind, mod, quiet) -- directly copied
 		return
 	end
 
-	if myTeamID ~= WG.myInitialTeamID or mySpectating then
+	if myTeamID ~= myControls.entry.initTeamID or mySpectating then
 		prefix = '['..GetTeamName(myTeamID)..'] '
 	else 
 		prefix = ' I '
