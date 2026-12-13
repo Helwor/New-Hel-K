@@ -70,7 +70,7 @@ local aoes = {
 
 local initialized = false
 local tempShow1, tempShow2, tempShow3
-local ATTRIB_MASK = GL.CURRENT_BIT + GL.DEPTH_BUFFER_BIT + GL.LIGHTING_BIT
+local ATTRIB_MASK = GL.CURRENT_BIT + GL.DEPTH_BUFFER_BIT + GL.LIGHTING_BIT + GL.STENCIL_BUFFER_BIT
 
 local function Demo()
 	if initialized then
