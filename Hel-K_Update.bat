@@ -24,6 +24,7 @@ rem =====================================================================
 if /I "%~1"=="__run__" goto :run
 setlocal
 cd /d "%~dp0"
+set "HELK_ORIG=%~f0"
 set "TEMPCOPY=%TEMP%\Hel-K_Update_%RANDOM%.bat"
 copy /y "%~f0" "%TEMPCOPY%" >nul
 call "%TEMPCOPY%" __run__ "%~nx0" %* & del "%TEMPCOPY%" >nul 2>&1 & exit /b
@@ -50,10 +51,16 @@ if errorlevel 1 (
 powershell -NoProfile -ExecutionPolicy Bypass -File "%HELK_PS%"
 set "RC=%errorlevel%"
 del "%HELK_PS%" >nul 2>&1
+rem  Code 77 = a newer version of this script was installed: run it instead.
+if "%RC%"=="77" goto :restart
 echo.
 pause
 exit /b %RC%
 
+:restart
+echo.
+call "%HELK_ORIG%" --self-updated %HELK_ARGS%
+exit /b %errorlevel%
 ##PSCODEBELOW##
 # =====================================================================
 #  Hel-K updater: PowerShell part (extracted and run by the batch part)
@@ -217,7 +224,9 @@ function Retire-Listed($lines, $baseDir) {
 }
 
 function Copy-File($src, $dst) {
-    # .bat and .cmd files must have CRLF line endings for cmd.exe
+    # .bat and .cmd files must have CRLF line endings for cmd.exe, whatever the
+    # repository stores (a LF-only .bat can break labels and goto). Every other
+    # file is copied exactly as it is.
     $ext = [IO.Path]::GetExtension($dst).ToLowerInvariant()
     if ($ext -eq '.bat' -or $ext -eq '.cmd') {
         $text = (Read-Normalized $src).Replace("`n", "`r`n")
@@ -271,9 +280,9 @@ function Is-GameNamedDir($start) {
     # Avoid letting the Hel-k folder being in a game named folder.
     $d = (New-Object IO.DirectoryInfo($start))
 
-    $badFolders = @('LuaUI', 'Widgets', 'Utilities', 'LuaMenu', 'Include', 'Configs', 'Config')
+    $validNames = @('LuaUI', 'Widgets', 'Utilities', 'LuaMenu', 'Include', 'Configs', 'Config')
 
-    if ($d.Name -in $badFolders) { return $d.Name }
+    if ($d.Name -in $validNames) { return $d.Name }
 
     return $null
 }
@@ -330,7 +339,7 @@ function Main {
     $manifestPath = Join-Path $X $ManifestName
     $firstInstall = -not (Test-Path -LiteralPath $manifestPath)
     if ($firstInstall) {
-        $others        = @(Get-ChildItem -LiteralPath $X -Force | Where-Object { $_.Name -ne $env:HELK_SELF })
+        $others        = @(Get-ChildItem -LiteralPath $X -Force | Where-Object { ($_.Name -ne $env:HELK_SELF) -and (-not $_.Name.StartsWith($env:HELK_SELF + '.backup')) })
         $looksLikeHelk = Test-Path -LiteralPath (Join-Path $X 'helk_core.lua')
         if (($others.Count -gt 0) -and (-not $looksLikeHelk)) {
             Fail ('A first installation needs a NEW EMPTY folder, and this folder already contains other files.' + "`n" + 'Create a new empty folder inside your game install, put this script in it and run it again.')
@@ -378,6 +387,27 @@ function Main {
         foreach ($r in $RequiredFiles) {
             if (-not (Test-Path -LiteralPath (Join-Path $pkg (ToNative $r)))) {
                 Fail "The downloaded package is incomplete or has an unexpected layout (missing $r). Nothing was changed."
+            }
+        }
+
+        # ---- 2b. A newer version of this very script? --------------------------
+        # If the package holds a different Hel-K_Update.bat than the one running,
+        # install it and restart with it (exit code 77 tells the .bat part to do so).
+        # '--self-updated', given to the restarted copy, prevents any loop.
+        if (($env:HELK_SELF) -and (-not ($ArgList -contains '--self-updated'))) {
+            $newSelf = Join-Path $pkg 'Hel-K_Update.bat'
+            $mySelf  = Join-Path $X $env:HELK_SELF
+            if ((Test-Path -LiteralPath $newSelf) -and (Test-Path -LiteralPath $mySelf) -and (-not (Same-Content $newSelf $mySelf))) {
+                Say ''
+                Say 'A new version of this script is available.' 'Yellow'
+                if ($DryRun) {
+                    Say 'DRY RUN: a real run would install it and restart with it. Stopping here, nothing was changed.' 'Magenta'
+                    return
+                }
+                [void](Install-File $newSelf $mySelf $env:HELK_SELF 'Hel-K_Update.bat' $false)
+                Say 'Restarting with the new version ...' 'Yellow'
+                $script:ExitCode = 77
+                return
             }
         }
 
