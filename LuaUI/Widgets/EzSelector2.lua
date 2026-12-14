@@ -1554,6 +1554,8 @@ local hotkeysCombos = {
 		want = 1, -- can specify the number you want to select, will cycle through valid units
 		previous_time = 0.5,
 		from_cursor = true, -- close of cursor
+		on_press = true,
+		call_on_fail = 'Snipers ',
 		force = true
 	},
 
@@ -1567,23 +1569,34 @@ local hotkeysCombos = {
 		share_radius = 'One Sniper',
 		same_units = true,
 		force = true,
-		call_on_fail = 'One Sniper',
-		shift = true,
-		keys = {'N_3', 'LClick', 'doubleLClick', '?spam'}
+		-- call_on_fail = 'One Sniper',
+		-- shift = true,
+		keys = {'N_3', 'LClick', 'doubleLClick', '?spam'},
+		add_last_call_pool = true,
+		add_last_call_pool_if = 'One Sniper',
+
+		byType = 'defID',
+		no_prev = true,
 	},
 	{
 		name = 'Snipers ', -- select all on double click
 		method = 'cylinder',
-		-- defs = {name = {'cloaksnipe', 'amphlaunch', 'hoverarty', 'jumpblackhole'}},
+		defs = {name = {'cloaksnipe', 'spiderantiheavy', 'amphlaunch', 'hoverarty', 'jumpblackhole'}}, 
 		--params = {['!order'] = {CMD.ATTACK, CMD.PATROL, CMD.FIGHT}},
 		-- syntaxe : !: values in the table must not be true
 		default = {name = 'cloaksnipe'},
+		-- add_last_acquired = true,
 		share_radius = 'One Sniper',
 		same_units = true,
+		add_last_call_pool = true,
+		add_last_call_pool_if = 'One Sniper',
+
 		force = true,
-		call_on_fail = 'One Sniper',
-		shift = true,
+		byType = 'defID',
+		-- call_on_fail = 'One Sniper',
+		-- shift = true,
 		keys = {'N_3', 'LClick', 'longClick', '?spam'},
+		no_prev = true,
 		longPressTime = 0.1,
 	},
 
@@ -4644,6 +4657,7 @@ local function TerminateCall()
 	if not call.success then 
 		call.failed = true
 	end
+	last.call = call
 
 	-- Echo('terminating call', call.name)
 	call.duration = osclock() - call.clock
