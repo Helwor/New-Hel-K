@@ -2334,7 +2334,7 @@ local hotkeysCombos = {
 		-- , pref_use_prev = true
 		selname = true, -- show the unit name as title of the macro
 		on_press = true,
-		previous_time = 1.3,
+		previous_time = 0.8,
 		hasStructure = true,
 		force = true, -- force the hotkey
 	}, 
@@ -2344,20 +2344,33 @@ local hotkeysCombos = {
 		method = 'all',
 		anyBP = true, -- can be selected under the default 80% bp
 		same_units = true,
-		-- defs = {'!isUnit', ['!name'] = {'staticrearm', 'staticmissilesilo'}, ['?'] = {'isFactory', name = 'striderhub'}},
+		defs = {'!isUnit', ['!name'] = {'staticrearm', 'staticmissilesilo'}, ['?'] = {'isFactory', name = 'striderhub'}},
 		add_last_acquired = true,
 		defs = {},
 		proximity = {
-			radius = 500, defs = {'!isUnit', ['!name'] = {'staticrearm', 'staticmissilesilo'}, ['?'] = {'isFactory', name = 'striderhub'}}
+			radius = 500, same_defs = true, defs = {}
 		}, -- pickup the desired units around the target within the desired radius
 
 		keys = {'TAB', 'doubleTap', '?spam'},
 		want = 1, -- can specify the number you want to select, will cycle through valid units
+		-- byType = 'family',
+		on_press = true,
+		hasStructure = true,
+		force = true, -- force the hotkey
+	},
+	{
+		name = 'Same Factories',
+		method = 'all',
+		anyBP = true, -- can be selected under the default 80% bp
+		same_units = true,
+		defs = {'!isUnit', ['!name'] = {'staticrearm', 'staticmissilesilo'}, ['?'] = {'isFactory', name = 'striderhub'}},
+		keys = {'TAB', 'doubleTap', '?spam'},
 		-- byType = 'defID',
 		on_press = true,
 		hasStructure = true,
 		force = true, -- force the hotkey
 	},
+
 
 
 	{
@@ -8358,6 +8371,9 @@ do
 
 				if call.proximity and g.acquired.n>0 then -- TODO: need improved to set between picking -at- proximity of acquired and picking -along- the already acquired
 					local radius, definitions = call.proximity.radius, call.proximity.defs
+					if call.proximity.same_defs then
+						definitions = call.defs
+					end
 					for id in pairs(g.acquired.byID) do
 						local px, py, pz = spGetUnitPosition(id)
 						myUnits = spGetUnitsInCylinder(px, pz, radius, myTeamID) 
