@@ -32,16 +32,16 @@ local matColor = {
 }
 local colors = {
 	ice = {
-		{0.05, 0.7, 0.9, 0.0}, -- sphere emission and ambient (alpha doesnt matter)
-		{0.15, 0.3, 0.8, 0.0}  -- imprint emission and ambient (alpha doesnt matter)
+		{0.05, 0.7, 0.9, 1.0}, -- sphere emission and ambient (alpha doesnt matter)
+		{0.15, 0.3, 0.8, 1.0}  -- imprint emission and ambient (alpha doesnt matter)
 	},
 	fire = {
-		{1, 0.6, 0.0, 0.0},
-		{1.0, 0.0, 0.0, 0.0}
+		{1, 0.6, 0.0, 1.0},
+		{1.0, 0.0, 0.0, 1.0}
 	},
 	slow = {
-		{0.9, 0.0, 0.9, 0.0},
-		{0.8, 0.1, 0.8, 0.0}
+		{0.9, 0.0, 0.9, 1.0},
+		{0.8, 0.1, 0.8, 1.0}
 	},
 }
 for defID, def in pairs(WeaponDefs) do
