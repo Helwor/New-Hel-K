@@ -2334,7 +2334,7 @@ local hotkeysCombos = {
 		-- , pref_use_prev = true
 		selname = true, -- show the unit name as title of the macro
 		on_press = true,
-		previous_time = 0.8,
+		previous_time = 0.5,
 		hasStructure = true,
 		force = true, -- force the hotkey
 	}, 
@@ -2358,20 +2358,6 @@ local hotkeysCombos = {
 		hasStructure = true,
 		force = true, -- force the hotkey
 	},
-	{
-		name = 'Same Factories',
-		method = 'all',
-		anyBP = true, -- can be selected under the default 80% bp
-		same_units = true,
-		defs = {'!isUnit', ['!name'] = {'staticrearm', 'staticmissilesilo'}, ['?'] = {'isFactory', name = 'striderhub'}},
-		keys = {'TAB', 'doubleTap', '?spam'},
-		-- byType = 'defID',
-		on_press = true,
-		hasStructure = true,
-		force = true, -- force the hotkey
-	},
-
-
 
 	{
 		name = 'Air Factory',
