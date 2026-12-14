@@ -48,7 +48,7 @@ for defID, def in pairs(WeaponDefs) do
 	if def.customParams.area_damage then
 		local desc = def.description:lower()
 		if desc:find('black hole') or desc:find('stun') or desc:find('freeze') then
-			colors[defID] = colors.blue
+			colors[defID] = colors.ice
 		elseif desc:lower():find('slow') or def.customParams.area_damage_is_slow == '1' then
 			colors[defID] = colors.slow
 		end
