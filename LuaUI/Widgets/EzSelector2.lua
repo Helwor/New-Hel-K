@@ -2331,9 +2331,15 @@ local hotkeysCombos = {
 		method = 'all',
 		anyBP = true, -- can be selected under the default 80% bp
 		same_units = true,
-		defs = {'!isUnit', ['!name'] = {'staticrearm', 'staticmissilesilo'}, ['?'] = {'isFactory', name = 'striderhub'}},
+		-- defs = {'!isUnit', ['!name'] = {'staticrearm', 'staticmissilesilo'}, ['?'] = {'isFactory', name = 'striderhub'}},
+		add_last_acquired = true,
+		defs = {},
+		proximity = {
+			radius = 500, defs = {'!isUnit', ['!name'] = {'staticrearm', 'staticmissilesilo'}, ['?'] = {'isFactory', name = 'striderhub'}}
+		}, -- pickup the desired units around the target within the desired radius
+
 		keys = {'TAB', 'doubleTap', '?spam'},
-		-- want = 1, -- can specify the number you want to select, will cycle through valid units
+		want = 1, -- can specify the number you want to select, will cycle through valid units
 		-- byType = 'defID',
 		on_press = true,
 		hasStructure = true,
