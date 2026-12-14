@@ -1553,7 +1553,7 @@ function widget:KeyPress(key, mods, isRepeat, ...)
 			fake_command = false
 			Spring.SetMouseCursor('none')
 			return true
-		elseif FacUI.hasDevelopped then
+		elseif FacUI.hasDevelopped > 0 then
 			for i, obj in ipairs(FacUI.stack) do
 				if obj.developped then
 					obj:HideWin()
