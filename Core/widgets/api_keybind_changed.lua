@@ -11,18 +11,23 @@ function widget:GetInfo()
 		alwaysStart = true,
 	}
 end
+local spGetKeyBindings = Spring.GetKeyBindings
+local updateKeyBinding = false
+local initialized = false
 
 local function GetCurrentHotkeys()
 	local commands = {}
-	for k,v in pairs(Spring.GetKeyBindings()) do
-		local cmd = commands[v.command]
-		if not cmd then
-			cmd = v
-			cmd.hotkeys = {}
-			commands[v.command] = cmd
+	for k,v in pairs(spGetKeyBindings()) do
+		local extra = v.extra and v.extra ~= '' and v.extra
+		local command = v.command .. (extra and (' '..extra) or '')
+		local obj = commands[command]
+		if not obj then
+			obj = v
+			obj.hotkeys = {}
+			commands[command] = obj
 		end
-		if v.boundWith then
-			cmd.hotkeys[v.boundWith] = true
+		if v.boundWith and v.boundWith ~= '' then
+			obj.hotkeys[v.boundWith] = true
 		end
 	end
 	return commands
@@ -30,12 +35,15 @@ end
 local currentHotkeys = GetCurrentHotkeys()
 
 function widget:KeyBindingsChanged() -- widget:KeyBindingsChanged() can be triggered a billion time, we wait the sequence to end
-	updateKeyBinding = true
-end
-function widget:Update()
 	if not updateKeyBinding then
-		return
+		updateKeyBinding = true
+		if initialized then
+			widgetHandler:UpdateWidgetCallIn('Update', widget)
+		end
 	end
+end
+
+function widget:Update()
 	updateKeyBinding = false
 	local newHotkeys = GetCurrentHotkeys()
 	if Script.LuaUI('KeyBindChanged') then
@@ -86,6 +94,15 @@ function widget:Update()
 		end
 	end
 	currentHotkeys = newHotkeys
+	widgetHandler:RemoveWidgetCallIn('Update', widget)
+end
+
+function widget:Initialize()
+	initialized = true
+	if not updateKeyBinding then
+		widgetHandler:RemoveWidgetCallIn('Update', widget)
+	end
+
 end
 
 WG.InstallCallIn('KeyBindChanged', false, false, 'commandName', 'hotkey', 'isRemoved', 'command')
