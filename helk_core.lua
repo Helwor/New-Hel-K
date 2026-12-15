@@ -99,6 +99,17 @@ local function GetLocal(func, searchname)
 end
 
 local function GetUpvalue(func, searchname)
+	local j, name, value = 0, true, nil 
+	while name do
+		j = j + 1
+		name, value = debug.getupvalue(func, j)
+		if name == searchname then
+			return value, j
+		end
+	end
+end
+
+local function GetUpvalueInStack(func, searchname)
 	local i = 1
 	local found
 	while i < 15 do
@@ -111,14 +122,7 @@ local function GetUpvalue(func, searchname)
 	if not found then
 		return
 	end
-	local j, name, value = 0, true, nil 
-	while name do
-		j = j + 1
-		name, value = debug.getupvalue(func, j)
-		if name == searchname then
-			return value, j
-		end
-	end
+	return GetUpvalue(func, searchname)
 end
 
 local copy = function(t) local t2 = {} for k,v in pairs(t) do t2[k] = v end return t2 end
@@ -184,7 +188,7 @@ if wantedVFSNAME == "ZIP_FIRST" then
 end
 wantedVFSMODE = VFS[wantedVFSNAME]
 -- verify the current VFS used by cawidgets.lua
-local VFSMODE, upv_index = GetUpvalue(realHandler.Initialize, 'VFSMODE')
+local VFSMODE, upv_index = GetUpvalueInStack(realHandler.Initialize, 'VFSMODE')
 if not VFSMODE then
 	Echo(sig .. 'ERROR: Couldn\'t find the current VFSMODE!')
 	if not localWidgets then
@@ -192,7 +196,7 @@ if not VFSMODE then
 	end
 elseif VFSMODE ~= wantedVFSMODE then
 	debug.setupvalue(realHandler.Initialize, upv_index, wantedVFSMODE)
-	VFSMODE = GetUpvalue(realHandler.Initialize, 'VFSMODE')
+	VFSMODE = GetUpvalueInStack(realHandler.Initialize, 'VFSMODE')
 	if VFSMODE == wantedVFSMODE then
 		Echo(sig .. 'VFSMODE correctly set to ' .. wantedVFSNAME)
 	else
@@ -423,6 +427,61 @@ InstallCallIn('DrawUnit', true, true, 'unitID', 'drawMode') -- NOT WORKING (?) -
 InstallCallIn('NanoParticleUpdate', true, false, 'events', 'eventCount', 'gameFrame') -- WORK BUT MIGHT NEED Spring setting NanoParticlesGL4 = 1
 InstallCallIn('VisibleAreaDamage', false, false, 'x', 'y', 'z', 'radius', 'endFrame', 'weaponDefID', 'strength')
 
+--- Install ActionHandler callins
+local actionHandler = realHandler.actionHandler
+if actionHandler then
+	-- tricky installation for TryAction()
+	local upvKeyAction = GetUpvalue(actionHandler.KeyAction, 'KeyAction')
+	local upvTextAction = GetUpvalue(actionHandler.TextAction, 'TextAction')
+	if upvKeyAction or upvTextAction then
+		local oriTryAction1, oriTryAction2, iup1, iup2
+		if upvKeyAction then
+			oriTryAction1, iup1 = GetUpvalue(upvKeyAction, 'TryAction')
+		end
+		if upvTextAction then
+			oriTryAction2, iup2 = GetUpvalue(upvTextAction, 'TryAction')
+		end
+		if oriTryAction1 or oriTryAction2 then
+			local oriTryAction = oriTryAction1 or oriTryAction2
+
+			InstallCallIn('TryAction', false, true, 'actionMap', 'cmd', 'optLine', 'optWords', 'isRepeat', 'release')
+
+			local function TryAction(actionMap, cmd, optLine, optWords, isRepeat, release)
+				if Script.LuaUI('TryAction') and Script.LuaUI.TryAction(actionMap, cmd, optLine, optWords, isRepeat, release) then
+					return true
+				end
+				return oriTryAction(actionMap, cmd, optLine, optWords, isRepeat, release)
+			end
+
+			if oriTryAction1 then
+				debug.setupvalue(upvKeyAction, iup1, TryAction)
+			end
+			if oriTryAction2 then
+				debug.setupvalue(upvTextAction, iup2, TryAction)
+			end
+		end
+	end
+	---
+	for callin, params in pairs({
+			KeyAction = {true, 'press', 'key', 'mods', 'isRepeat', 'scanCode', 'actions'},
+			TextAction = {true, 'line', '_'},
+			AddAction = {false, 'addon', 'cmd', 'func', 'data', 'types', '_'},
+			RemoveAction = {false, 'addon', 'cmd', 'types', '_'},
+			RemoveWidgetActions = {false, 'addon', '_'},
+		}) do
+		if actionHandler[callin] then
+			actionHandler['ori'..callin] = actionHandler[callin]
+			InstallCallIn(callin, false, unpack(params))
+			actionHandler[callin] = function(self, ...)
+				if Script.LuaUI(callin) and Script.LuaUI[callin](...) and params[1] then
+					return true
+				end
+				actionHandler['ori'..callin](self, ...)
+			end
+		end
+	end
+end
+----
 
 oriInclude(HELK_CORE_DIR .. "keycodes.lua")
 oriInclude(HELK_CORE_DIR .. "lib_funcs.lua", copy(getfenv()) )
