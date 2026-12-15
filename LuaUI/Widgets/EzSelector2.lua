@@ -752,14 +752,14 @@ local hotkeysCombos = {
 	},
 
 	{
-		name = 'Set Retreat',
+		name = 'Set Ferry',
 		method = 'set_command', 
 		keys = {'SPACE', '?AIR', 'G'}, -- 
 		defs = {
 			name = {'gunshiptrans', 'gunshipheavytrans'}
 			, '!isTransporting', ['!order'] = CMD.LOAD_UNITS
 		},
-		set_active_command = 'sethaven', -- set active command to autoload selected units on finish 
+		set_active_command = 'setferry', -- set active command to autoload selected units on finish 
 		on_press = true,
 		force = true, --
 		color = {0, 1, 0.5, 0.8 },
@@ -1733,11 +1733,12 @@ local hotkeysCombos = {
 		-- previous_time = DOUBLETAP_THRESHOLD,
 		previous_time = 0.075,
 		disable_SM = true,
-		call_on_fail = 'Sub'}, -- call this macro if nothing found
+		call_on_fail = 'Sub',
+	}, -- call this macro if nothing found
 		
 		-- 1+double LClick: add more and more bombs as long as you spam clicks
-		{
-			name = '+1 Bomb', 
+	{
+		name = '+1 Bomb', 
 		method = 'cylinder',
 
 		must_have = {
