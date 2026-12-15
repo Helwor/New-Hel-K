@@ -30,6 +30,7 @@ local spSetCameraState = Spring.SetCameraState
 local spSendCommands = Spring.SendCommands
 local spGetGroundHeight = Spring.GetGroundHeight
 local spGetViewGeometry = Spring.GetViewGeometry
+local spOrigGetViewGeometry = Spring.Orig.GetViewGeometry
 local spTraceScreenRay = Spring.TraceScreenRay
 local spForceTesselationUpdate = Spring.ForceTesselationUpdate
 local COFCName = 'Combo Overhead/Free Camera (experimental)'
@@ -84,7 +85,7 @@ do
 			-- ez
 			cs.height = cs.height * cs.fov / newFov
 		elseif cs.mode ~= 0 then
-			local vsx, vsy = spGetViewGeometry()
+			local vsx, vsy = spOrigGetViewGeometry()
 			local pos =  SafeTrace(vsx/2,vsy/2-1)
 			if not pos then
 				return
@@ -125,7 +126,7 @@ local GetDistTarget = function()
 	local dist,relDist
 	-- cs.px,cs.py,cs.pz = Spring.GetCameraPosition()
 	if cs.mode == 4 then
-		local vsx, vsy = spGetViewGeometry()
+		local vsx, vsy = spOrigGetViewGeometry()
 		local pos =  SafeTrace(vsx/2,vsy/2-1)
 		if not pos then
 			return
