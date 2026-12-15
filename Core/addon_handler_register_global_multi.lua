@@ -25,7 +25,7 @@ end
 
 local wh = GetRealHandler()
 if not wh then
-	Echo('FAILED TO IMPLEMENT REGISTER GLOBAL MULTI -> NO REAL WIDGETHANDLER FOUND')
+	Echo(sig .. 'FAILED TO IMPLEMENT -> NO REAL WIDGETHANDLER FOUND')
 	return false
 end
 widgetHandler = wh
@@ -35,7 +35,7 @@ local _G = getfenv(widgetHandler.RegisterGlobal)._G
 
 
 if not _G then
-	Echo(sig .. "couldn't get _G.")
+	Echo(sig .. "FAILED TO IMPLEMENT -> COULDN'T GET _G.")
 	return false
 end
 if debugging then
