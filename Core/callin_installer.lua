@@ -75,7 +75,7 @@ if not (flexCallInMap and callInLists and reverseCallInMap and tracy) then
 	Echo(sig .. 'FAILED TO IMPLEMENT ' .. this .. ' -> MISSING UPVALUE: flexCallInMap', flexCallInMap, 'callInLists', callInLists, 'reverseCallInMap', reverseCallInMap, 'tracy', tracy)
 	return false
 end
-local callinList = Script.GetCallInList()
+local engineCallInList = Script.GetCallInList()
 local function CreateCallInFunction(ciName, iter, isController, ...)
 	local code = [[
 		-- ]]..ciName..[[(]]..writevararg(...)..[[)
