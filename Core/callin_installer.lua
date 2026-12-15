@@ -110,7 +110,7 @@ local function InstallCallIn(ciName, reverse, isController, ...)
 		Echo(subsig .. ciName .. ' CallIn already implemented.')
 		return
 	end
-	local callin = callinList[ciName]
+	local callin = engineCallInList[ciName]
 	if not callin then
 		Echo(subsig .. '[WARN] The CallIn ' .. ciName .. ' doesn\'t seem to exists.')
 	end
@@ -122,7 +122,16 @@ local function InstallCallIn(ciName, reverse, isController, ...)
 		flexCallInMap[ciName] = true
 		iter = ipairs
 	end
-	table.insert(callInLists, ciName)
+	local found = false
+	for i, name in ipairs(callInLists) do
+		if name == ciName then
+			found = true
+			break
+		end
+	end
+	if not found then
+		table.insert(callInLists, ciName)
+	end
 	widgetHandler[ciName .. 'List'] = {}
 	isController = isController or callin and callin.controller
 	widgetHandler[ciName] = CreateCallInFunction(ciName, iter, isController, ...)
