@@ -5,7 +5,7 @@ function widget:GetInfo()
 	author    = "Helwor",
 	date      = "Dec 2026",
 	license   = "GNU GPL, v2 or later",
-	layer     = math.huge,
+	layer     = -math.huge,
 	enabled   = true,
 	handler   = true,
 	}
@@ -58,7 +58,7 @@ local text = 'Select zone with Mouse Left'
 	..'\nHold Alt for animated gif'
 	..'\nOr hold Shift to take multiple shot'
 	..'\nPush again %s to take full Screen Shot'
-
+local pendingAction
 local fulltext, vsx, vsy
 local done, doneTime = false, 0
 local gifName
@@ -237,6 +237,15 @@ local function Stamp()
 	return os.date('%Y-%m-%d_%H-%M-%S')
 end
 
+local function SaveOnClipboard(name)
+	if options.set_clipboard.value then
+		local fullpath = VFS.GetFileAbsolutePath(name)
+		if fullpath then
+			Spring.SetClipboard(fullpath)
+		end
+	end
+end
+
 local function StartRec(x, y, w, h)
 	rec = {x = x, y = y, w = w, h = h, t0 = spGetTimer(),  last = false, frames = {}, f = 0}
 	Echo(sig .. 'Start Recording:', x, y, w, h)
@@ -250,6 +259,24 @@ local function StopRec()
 	Echo(sig..'Start Encoding '..gifName)
 	encoder = coroutine.create(function() EncodeJob(frames, gifName) end)
 	interface = false
+end
+
+local function UpdateJob()
+	sliceStart = spGetTimer()
+	local ok, err = coroutine.resume(encoder)
+	if not ok then
+		Echo(sig .. 'encoder error:', err)
+		encoder = nil
+	elseif coroutine.status(encoder) == 'dead' then
+		encoder = nil
+		done = 'Gif Saved !\n' .. gifName
+		Echo(sig .. done)
+		doneTime = os.clock() + 2
+		if options.set_clipboard.value then
+			SaveOnClipboard(gifName)
+		end
+		gifName = false
+	end
 end
 
 
@@ -292,12 +319,7 @@ local function SavePending()
 		used[name] = true
 		gl.SaveImage(r[1], r[2], r[3], r[4], name, {yflip = true})
 		Echo(sig .. 'Clip Saved:', name)
-		if options.set_clipboard.value then
-			local fullpath = VFS.GetFileAbsolutePath(name)
-			if fullpath then
-				Spring.SetClipboard(fullpath)
-			end
-		end
+		SaveOnClipboard(name)
 		done = 'Clip Saved !\n' .. name
 		doneTime = os.clock() + 2
 	end
@@ -320,23 +342,37 @@ end
 function widget:KeyAction(press, key, mods, isRepeat, scanCode, actions)
 	if actions[1] and actions[1].command == 'screenshot' then
 		if IsActionTriggered(actions[1], key, mods) then
-			if press and not isRepeat then
+			if press then
 				if rec then
+					return true
+				end
+				if pendingAction then
 					return true
 				end
 				if interface then
+					if isRepeat and interface.mstart then
+						return true -- sélection en cours : on ignore les répétitions
+					end
 					interface = false
-					return false
-				end
-				modePng = actions[1].extra == 'png'
-				ClipInterface()
-				return true
-			elseif not press and interface then
-				if rec then
-					StopRec()
+					pendingAction = {action = actions[1], wait = 2}
 					return true
 				end
-				return true
+				if not isRepeat then
+					modePng = actions[1].extra == 'png'
+					ClipInterface()
+					return true
+				end
+				return false
+			elseif not press then
+				if interface then
+					if rec then
+						StopRec()
+						return true
+					end
+					return true
+				elseif pendingAction then
+					return true
+				end
 			end
 		end
 	end
@@ -418,28 +454,20 @@ function widget:MouseRelease(mx, my, button)
 end
 
 function widget:Update()
-	if encoder then
-		sliceStart = spGetTimer()
-		local ok, err = coroutine.resume(encoder)
-		if not ok then
-			Echo(sig .. 'encoder error:', err)
-			encoder = nil
-		elseif coroutine.status(encoder) == 'dead' then
-			encoder = nil
-			done = 'Gif Saved !\n' .. gifName
-			doneTime = os.clock() + 2
-			if options.set_clipboard.value then
-				local fullpath = VFS.GetFileAbsolutePath(gifName)
-				if fullpath then
-					Spring.SetClipboard(fullpath)
-				end
-			end
+	if pendingAction then
+		pendingAction.wait = pendingAction.wait - 1
+		if pendingAction.wait == 0 then
+			Spring.SendCommands(pendingAction.action.command .. ' ' .. (pendingAction.action.extra or ''))
+			pendingAction = false
 		end
+	end
+	if encoder then
+		UpdateJob()
 	end
 end
 
 
-function widget:DrawScreenEffects()
+function widget:DrawScreen()
 	if interface then
 		if rec then
 			local x, y, w, h = rec.x, rec.y, rec.w, rec.h
@@ -499,7 +527,7 @@ function widget:DrawScreenEffects()
 			gl.Color(1,1,1,1)
 		end
 	end
-	if done then
+	if done and not pending[1] and not pendingAction then
 		if os.clock() < doneTime then
 			gl.Color(1,1,1,0.8)
 
