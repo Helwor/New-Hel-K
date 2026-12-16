@@ -47,6 +47,7 @@ local OFFSET_REFRESH_FRAMES = 30
 local GHOST_CHECK_FRAMES = 15
 local RADAR_BINDING = 5
 
+local spGetSelectedUnits = Spring.GetSelectedUnits
 local selectionChanged = false
 
 local luaShaderDir = "LuaUI/Widgets/Include/"
