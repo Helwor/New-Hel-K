@@ -47,6 +47,8 @@ local OFFSET_REFRESH_FRAMES = 30
 local GHOST_CHECK_FRAMES = 15
 local RADAR_BINDING = 5
 
+local selectionChanged = false
+
 local luaShaderDir = "LuaUI/Widgets/Include/"
 local LuaShader = VFS.Include(luaShaderDir .. "LuaShader.lua")
 VFS.Include(luaShaderDir .. "instancevbotable.lua")
@@ -826,19 +828,27 @@ local function SetSelected(unitID, selected)
 end
 
 function widget:SelectionChanged(newSelection)
-	local newSet = {}
-	for i = 1, #(newSelection or {}) do
-		newSet[newSelection[i]] = true
-		if not selectedUnits[newSelection[i]] then
-			SetSelected(newSelection[i], 1)
+	selectionChanged = true
+end
+
+function widget:CommandsChanged()
+	if selectionChanged then
+		selectionChanged = false
+		local newSet = {}
+		local newSelection = spGetSelectedUnits()
+		for i = 1, #(newSelection or {}) do
+			newSet[newSelection[i]] = true
+			if not selectedUnits[newSelection[i]] then
+				SetSelected(newSelection[i], 1)
+			end
 		end
-	end
-	for unitID in pairs(selectedUnits) do
-		if not newSet[unitID] then
-			SetSelected(unitID, 0)
+		for unitID in pairs(selectedUnits) do
+			if not newSet[unitID] then
+				SetSelected(unitID, 0)
+			end
 		end
+		selectedUnits = newSet
 	end
-	selectedUnits = newSet
 end
 
 function widget:PlayerChanged()
