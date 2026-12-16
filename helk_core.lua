@@ -36,6 +36,7 @@ local apiOrder = {
 	'api_ground_decal_drawer.lua',
 	'api_placement_building_replacer.lua',
 	'api_keybind_changed.lua',
+	'api_get_icon_world_mid.lua',
 }
 
 local importantWidgets = {
@@ -426,6 +427,9 @@ InstallCallIn('ActiveCommandChanged', false, false, 'cmdID', 'cmdType')
 InstallCallIn('DrawUnit', true, true, 'unitID', 'drawMode') -- NOT WORKING (?) -- SAYS DEPRECATED (SAD)
 InstallCallIn('NanoParticleUpdate', true, false, 'events', 'eventCount', 'gameFrame') -- WORK BUT MIGHT NEED Spring setting NanoParticlesGL4 = 1
 InstallCallIn('VisibleAreaDamage', false, false, 'x', 'y', 'z', 'radius', 'endFrame', 'weaponDefID', 'strength')
+InstallCallIn('DownloadStarted', false, false, 'id')
+InstallCallIn('DownloadFinished', false, false, 'id')
+InstallCallIn('DownloadFailed', false, false, 'id', 'errno')
 
 --- Install ActionHandler callins
 local actionHandler = realHandler.actionHandler

@@ -62,51 +62,7 @@ local clock = os.clock
 -- '¤' char 164
 -- '·' char 183
 -- 
-local GetIconWorldMid 
-do
-	local iconTypes = VFS.Include(LUAUI_DIRNAME .. 'Configs/icontypes.lua')
-	local sqrt, diag, min, max = math.sqrt, math.diag, math.min, math.max
-	local spGetGroundHeight   = Spring.GetGroundHeight
-	local spWorldToScreen     = Spring.WorldToScreenCoords
-	local RADIUS_SCALE = 30
-	local iconCache = {}
-	local function IconWorldMid(x, y, z, gy, size)
-		if fixIconsAsUI then
-			return y
-		end
-		local dx, dy, dz = x - cx, y - cy, z - cz
-		local scale
-		if iconsAsUI then
-			local depth = (dx*fx + dy*fy + dz*fz) * fovRatio
-			depth = min(20000, depth)
-			scale = size * 0.004 * depth * maxFixedScale
-		else
-			local dist = min(8000, diag(dx, dy, dz) * fovRatio)
-			scale = size * 0.4 * sqrt(dist)
-		end
-		y = max(y, gy + scale)
-		return y
-	end
-	function GetIconWorldMid(defID, x, y, z, gy)
-		local cache = iconCache[defID]
-		if not cache then
-			cache = {}
-			local def = UnitDefs[defID]
-			local name = def.iconType
-			local icon = iconTypes[name]
-			cache.size = icon.size
-			cache.radarSize = size
-			if icon.radiusAdjust then
-				cache.radarSize = icon.size * (def.radius or 30) / RADIUS_SCALE
-			else
-				cache.radarSize = icon.size
-			end
-			iconCache[defID] = cache
-		end
-
-		return IconWorldMid(x, y, z, gy, cache.radarSize)
-	end
-end
+local GetIconWorldMid
 
 local symbolStatus = {
 	str = string.char(42), -- *
@@ -2002,7 +1958,7 @@ function widget:Initialize()
 	NewView = WG.NewView
 	Visibles = WG.Visibles and WG.Visibles.anyMap
 	VisibleIcons = WG.Visibles and WG.Visibles.iconsMap
-	GetIconMidY = WG.GetIconMidY
+	GetIconWorldMid = WG.GetIconWorldMid
 	inSight = Cam.inSight
 	disarmUnits = WG.disarmUnits or {}
 	myTeamID, myPlayerID = Spring.GetMyTeamID(), Spring.GetMyPlayerID()
