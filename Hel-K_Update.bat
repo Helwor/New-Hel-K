@@ -80,7 +80,12 @@ $LauncherDestRel  = 'LuaUI/Widgets/-helk_launcher.lua'    # where it must go in 
 $ManifestName     = 'helk_manifest.txt'                   # list of installed files, kept in the Hel-K folder
 $ExcludeFiles     = @('.gitignore', '.gitattributes')     # package files that are never installed
 $RequiredFiles    = @('helk_core.lua', 'Core/lib_funcs.lua', $LauncherRel)   # the package is refused without them
-
+$HashAlgo         = 'SHA512'
+# Text files with these extensions (and these exact names) are written with Windows
+# line endings (CRLF), because the repository stores them with LF. A file that contains
+# a zero byte is never converted. '.sh' is left out on purpose: a shell script needs LF.
+$CrlfExtensions   = @('.lua', '.glsl', '.bat', '.cmd', '.ps1', '.md', '.txt', '.json', '.vert', '.frag', '.geom', '.cfg', '.ini', '.xml', '.csv')
+$CrlfFileNames    = @('LICENSE')
 $MaxCommitLookups = 30        # GitHub allows only 60 anonymous requests per hour
 $AskConfirmation  = $false    # $true = ask "Continue? (Y/N)" before changing anything
 
@@ -91,7 +96,8 @@ $ArgList = @()
 if ($env:HELK_ARGS) { $ArgList = @($env:HELK_ARGS -split '\s+' | Where-Object { $_ -ne '' }) }
 $DryRun = ($ArgList -contains '--dry-run')
 
-$script:Counts        = @{ New = 0; Updated = 0; Same = 0; Removed = 0 }
+$Latin1 = [Text.Encoding]::GetEncoding(28591)   # one character per byte: nothing is lost
+$script:Counts        = @{ New = 0; Updated = 0; Same = 0; Removed = 0; Fixed = 0 }
 $script:CommitLookups = 0
 $script:ApiDown       = $false
 $script:CapNotified   = $false
@@ -114,6 +120,13 @@ function ToNative($rel) {
     return $rel.Replace('/', [string][IO.Path]::DirectorySeparatorChar)
 }
 
+function Manifest-Line($rel, $src) {
+    # Measured on the package file, i.e. before any CRLF conversion.
+    $hash = (Get-FileHash -LiteralPath $src -Algorithm $HashAlgo).Hash.ToLowerInvariant()
+    $size = (Get-Item -LiteralPath $src).Length
+    return "$rel`t$hash`t$size"
+}
+
 function ToRel($full, $baseLen) {
     # full path -> path relative to a base folder, always written with '/'
     return $full.Substring($baseLen).TrimStart('\', '/').Replace('\', '/')
@@ -130,6 +143,35 @@ function Read-Normalized($path) {
 function Same-Content($a, $b) {
     # Exact comparison (upper and lower case count).
     return [string]::Equals((Read-Normalized $a), (Read-Normalized $b), [StringComparison]::Ordinal)
+}
+
+function To-CrlfText($bytes) {
+    # The text of a file with CRLF line endings (Latin-1, lossless),
+    # or $null when the file looks binary (it contains a zero byte).
+    $text = $Latin1.GetString($bytes)
+    if ($text.IndexOf([char]0) -ge 0) { return $null }
+    return $text.Replace("`r`n", "`n").Replace("`n", "`r`n")
+}
+function Wants-Crlf($path) {
+    $name = [IO.Path]::GetFileName($path)
+    if ($CrlfFileNames -contains $name) { return $true }
+    return ($CrlfExtensions -contains [IO.Path]::GetExtension($path).ToLowerInvariant())
+}
+function Needs-Crlf-Fix($path) {
+    # True when the file must have CRLF line endings but does not (completely).
+    if (-not (Wants-Crlf $path)) { return $false }
+    $bytes = [IO.File]::ReadAllBytes($path)
+    $want  = To-CrlfText $bytes
+    if ($null -eq $want) { return $false }
+    return (-not [string]::Equals($Latin1.GetString($bytes), $want, [StringComparison]::Ordinal))
+}
+function Fix-Crlf($path) {
+    # Rewrites a file with CRLF line endings, keeping its modification date.
+    $time = (Get-Item -LiteralPath $path).LastWriteTime
+    $want = To-CrlfText ([IO.File]::ReadAllBytes($path))
+    if ($null -eq $want) { return }
+    [IO.File]::WriteAllBytes($path, $Latin1.GetBytes($want))
+    [IO.File]::SetLastWriteTime($path, $time)
 }
 
 function To-Utc($value) {
@@ -210,7 +252,8 @@ function Retire-Listed($lines, $baseDir) {
     # Retires every file named in a manifest. Returns how many files were found.
     $count = 0
     foreach ($line in $lines) {
-        $rel = ([string]$line).Trim().Replace('\', '/')
+        $rel = ([string]$line).Split("`t")[0].Trim().Replace('\', '/')
+        if ($rel -match '^#') { continue }
         if ($rel -eq '') { continue }
         if ($rel -match '(^|/)\.\.(/|$)') { continue }       # never leave the base folder
         $p = Join-Path $baseDir (ToNative $rel)
@@ -224,16 +267,16 @@ function Retire-Listed($lines, $baseDir) {
 }
 
 function Copy-File($src, $dst) {
-    # .bat and .cmd files must have CRLF line endings for cmd.exe, whatever the
-    # repository stores (a LF-only .bat can break labels and goto). Every other
-    # file is copied exactly as it is.
-    $ext = [IO.Path]::GetExtension($dst).ToLowerInvariant()
-    if ($ext -eq '.bat' -or $ext -eq '.cmd') {
-        $text = (Read-Normalized $src).Replace("`n", "`r`n")
-        [IO.File]::WriteAllBytes($dst, [Text.Encoding]::GetEncoding(28591).GetBytes($text))
-    } else {
-        [IO.File]::Copy($src, $dst, $true)
+    # Text files listed in the settings are written with CRLF line endings,
+    # whatever the repository stores. Every other file is copied exactly as it is.
+    if (Wants-Crlf $dst) {
+        $text = To-CrlfText ([IO.File]::ReadAllBytes($src))
+        if ($null -ne $text) {
+            [IO.File]::WriteAllBytes($dst, $Latin1.GetBytes($text))
+            return
+        }
     }
+    [IO.File]::Copy($src, $dst, $true)
 }
 
 function Install-File($src, $dst, $label, $repoRel, $showCommits) {
@@ -248,7 +291,15 @@ function Install-File($src, $dst, $label, $repoRel, $showCommits) {
         if ($showCommits) { Show-LastCommit $repoRel }
         return 'NEW'
     }
-    if (Same-Content $src $dst) { return 'SAME' }
+    if (Same-Content $src $dst) {
+        # same text: only the line endings may need fixing (files must be CRLF on Windows)
+        if (Needs-Crlf-Fix $dst) {
+            if (-not $DryRun) { Fix-Crlf $dst }
+            Say "EOL:     $label (converted to CRLF)" 'DarkCyan'
+            return 'FIXED'
+        }
+        return 'SAME'
+    }
     $localDate = (Get-Item -LiteralPath $dst).LastWriteTime
     $n = 1
     while (Test-Path -LiteralPath ($dst + '.backup' + $n)) { $n++ }
@@ -390,26 +441,26 @@ function Main {
             }
         }
 
-        # ---- 2b. A newer version of this very script? --------------------------
-        # If the package holds a different Hel-K_Update.bat than the one running,
-        # install it and restart with it (exit code 77 tells the .bat part to do so).
-        # '--self-updated', given to the restarted copy, prevents any loop.
-        if (($env:HELK_SELF) -and (-not ($ArgList -contains '--self-updated'))) {
-            $newSelf = Join-Path $pkg 'Hel-K_Update.bat'
-            $mySelf  = Join-Path $X $env:HELK_SELF
-            if ((Test-Path -LiteralPath $newSelf) -and (Test-Path -LiteralPath $mySelf) -and (-not (Same-Content $newSelf $mySelf))) {
-                Say ''
-                Say 'A new version of this script is available.' 'Yellow'
-                if ($DryRun) {
-                    Say 'DRY RUN: a real run would install it and restart with it. Stopping here, nothing was changed.' 'Magenta'
-                    return
-                }
-                [void](Install-File $newSelf $mySelf $env:HELK_SELF 'Hel-K_Update.bat' $false)
-                Say 'Restarting with the new version ...' 'Yellow'
-                $script:ExitCode = 77
-                return
-            }
-        }
+        # # ---- 2b. A newer version of this very script? --------------------------
+        # # If the package holds a different Hel-K_Update.bat than the one running,
+        # # install it and restart with it (exit code 77 tells the .bat part to do so).
+        # # '--self-updated', given to the restarted copy, prevents any loop.
+        # if (($env:HELK_SELF) -and (-not ($ArgList -contains '--self-updated'))) {
+        #     $newSelf = Join-Path $pkg 'Hel-K_Update.bat'
+        #     $mySelf  = Join-Path $X $env:HELK_SELF
+        #     if ((Test-Path -LiteralPath $newSelf) -and (Test-Path -LiteralPath $mySelf) -and (-not (Same-Content $newSelf $mySelf))) {
+        #         Say ''
+        #         Say 'A new version of this script is available.' 'Yellow'
+        #         if ($DryRun) {
+        #             Say 'DRY RUN: a real run would install it and restart with it. Stopping here, nothing was changed.' 'Magenta'
+        #             return
+        #         }
+        #         [void](Install-File $newSelf $mySelf $env:HELK_SELF 'Hel-K_Update.bat' $false)
+        #         Say 'Restarting with the new version ...' 'Yellow'
+        #         $script:ExitCode = 77
+        #         return
+        #     }
+        # }
 
         $files = @{}
         $pkgLen = $pkg.Length
@@ -443,8 +494,9 @@ function Main {
         # ---- 4. Files that no longer exist in the package --------------------
         if (-not $firstInstall) {
             foreach ($line in @(Get-Content -LiteralPath $manifestPath)) {
-                $rel = ([string]$line).Trim().Replace('\', '/')
+                $rel = ([string]$line).Split("`t")[0].Trim().Replace('\', '/')
                 if ($rel -eq '') { continue }
+                if ($rel -match '^#') { continue }
                 if ($rel -match '(^|/)\.\.(/|$)') { continue }
                 if (-not $files.ContainsKey($rel)) {
                     $p = Join-Path $X (ToNative $rel)
@@ -467,6 +519,7 @@ function Main {
                 'NEW'     { $script:Counts.New++ }
                 'UPDATED' { $script:Counts.Updated++ }
                 'SAME'    { $script:Counts.Same++ }
+                'FIXED'   { $script:Counts.Fixed++ }
             }
         }
 
@@ -482,12 +535,13 @@ function Main {
 
         # ---- 7. Remember what was installed ------------------------------------
         if (-not $DryRun) {
-            [IO.File]::WriteAllLines($manifestPath, [string[]]$relList, (New-Object Text.UTF8Encoding($false)))
+            $entries = @(foreach ($rel in $relList) { Manifest-Line $rel $files[$rel] })
+            [IO.File]::WriteAllLines($manifestPath, [string[]]$entries, (New-Object Text.UTF8Encoding($false)))
         }
-
         # ---- 8. Summary -------------------------------------------------------
         Say ''
         Say ("Summary: {0} new, {1} updated, {2} unchanged, {3} removed." -f $script:Counts.New, $script:Counts.Updated, $script:Counts.Same, $script:Counts.Removed) 'White'
+        if ($script:Counts.Fixed -gt 0) { Say ("{0} existing file(s) had their line endings converted to CRLF." -f $script:Counts.Fixed) 'DarkCyan' }
         if ($DryRun) {
             Say 'DRY RUN finished: nothing was changed.' 'Magenta'
         } else {

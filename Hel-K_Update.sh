@@ -105,6 +105,15 @@ has_arg() {   # has_arg WORD ARGS...
 
 make_exec_if_script() { case "$1" in *.sh) chmod +x "$1" 2>/dev/null ;; esac; }
 
+manifest_line() {   # manifest_line REL SRC   -> PATH<TAB>SHA512<TAB>SIZE
+    local hash size
+    if command -v sha512sum >/dev/null 2>&1; then hash=$(sha512sum < "$2")
+    else hash=$(shasum -a 512 < "$2")
+    fi
+    size=$(wc -c < "$2")
+    printf '%s\t%s\t%s\n' "$1" "${hash%% *}" "$((size))"   # $(( )) strips macOS padding
+}
+
 # ---------------------------------------------------------------------
 #  GITHUB COMMIT INFORMATION (only informative, never required)
 # ---------------------------------------------------------------------
@@ -148,8 +157,8 @@ retire_listed() {   # retire_listed MANIFEST BASEDIR   (sets RETIRED = number of
     RETIRED=0
     local line rel
     while IFS= read -r line || [ -n "$line" ]; do
-        rel=$(printf '%s' "$line" | tr -d '\r' | tr '\\' '/' | sed 's/^ *//; s/ *$//')
-        [ -z "$rel" ] && continue
+        rel=$(printf '%s' "$line" | tr -d '\r' | cut -f1 | tr '\\' '/' | sed 's/^ *//; s/ *$//')
+        case "$rel" in ''|'#'*) continue ;; esac
         case "/$rel/" in *"/../"*) continue ;; esac        # never leave the base folder
         if [ -f "$2/$rel" ]; then
             retire_file "$2/$rel"
@@ -328,8 +337,8 @@ Create a new empty folder inside your game install, put this script in it and ru
     # ---- 4. Files that no longer exist in the package -------------------------
     if [ "$FIRST" = 0 ]; then
         while IFS= read -r line || [ -n "$line" ]; do
-            rel=$(printf '%s' "$line" | tr -d '\r' | tr '\\' '/' | sed 's/^ *//; s/ *$//')
-            [ -z "$rel" ] && continue
+            rel=$(printf '%s' "$line" | tr -d '\r' | cut -f1 | tr '\\' '/' | sed 's/^ *//; s/ *$//')
+            case "$rel" in ''|'#'*) continue ;; esac
             case "/$rel/" in *"/../"*) continue ;; esac
             if ! grep -qxF -- "$rel" "$TMP/pkglist" && [ -f "$X/$rel" ]; then
                 retire_file "$X/$rel"
@@ -361,7 +370,16 @@ Create a new empty folder inside your game install, put this script in it and ru
     fi
 
     # ---- 7. Remember what was installed ----------------------------------------
-    [ "$DRY" = 0 ] && cp "$TMP/pkglist" "$MANIFEST_PATH"
+    if [ "$DRY" = 0 ]; then
+        local out="$TMP/pkglist"        # fallback: old format, paths only
+        if command -v sha512sum >/dev/null 2>&1 || command -v shasum >/dev/null 2>&1; then
+            while IFS= read -r rel; do
+                manifest_line "$rel" "$pkg/$rel"
+            done < "$TMP/pkglist" > "$TMP/manifest"
+            out="$TMP/manifest"
+        fi
+        cp "$out" "$MANIFEST_PATH" || fail "Cannot write $MANIFEST_PATH"
+    fi
 
     # ---- 8. Summary ------------------------------------------------------------
     echo
