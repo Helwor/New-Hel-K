@@ -428,8 +428,9 @@ InstallCallIn('DrawUnit', true, true, 'unitID', 'drawMode') -- NOT WORKING (?) -
 InstallCallIn('NanoParticleUpdate', true, false, 'events', 'eventCount', 'gameFrame') -- WORK BUT MIGHT NEED Spring setting NanoParticlesGL4 = 1
 InstallCallIn('VisibleAreaDamage', false, false, 'x', 'y', 'z', 'radius', 'endFrame', 'weaponDefID', 'strength')
 InstallCallIn('DownloadStarted', false, false, 'id')
+InstallCallIn('DownloadProgress', false, false, 'id', 'downloaded', 'total')
 InstallCallIn('DownloadFinished', false, false, 'id')
-InstallCallIn('DownloadFailed', false, false, 'id', 'errno')
+InstallCallIn('DownloadFailed', false, false, 'id', 'errorid')
 
 --- Install ActionHandler callins
 local actionHandler = realHandler.actionHandler
