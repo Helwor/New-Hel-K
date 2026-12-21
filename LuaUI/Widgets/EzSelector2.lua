@@ -3044,13 +3044,19 @@ local hotkeysCombos = {
 		defs = {class = 'assault', '!isPlane'},
 		groups = {
 			{
+				name = 'striderdetriment',
+			},
+			{
+				name = 'striderbantha',
+			},
+			{
 				'isGS'
 			},
 			{
 				name = 'jumpsumo',
 			},
 			{
-				'!isGS', ['!name'] = {'striderbantha', 'jumpsumo'},
+				'!isGS', ['!name'] = {'striderbantha', 'jumpsumo', 'striderdetriment'},
 			}
 			,
 			{
@@ -5056,7 +5062,7 @@ local function FinishCall(selecting)
 	end
 	call.failed = not success
 	if success and call.OnSuccessFunc then
-		success = call.OnSuccessFunc()
+		success = call:OnSuccessFunc(g, selecting, acquired, lastSel)
 	end
 	local call_on_fail = not success and call.secondary ~= call.call_on_fail and call.call_on_fail
 	local call_on_success = success and call.secondary ~= call.call_on_success and call.call_on_success
