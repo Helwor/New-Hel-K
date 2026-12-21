@@ -15,6 +15,7 @@ function widget:GetInfo()
 		handler   = true,
 	}
 end
+
 local sig = '['..widget.GetInfo().name .. '] '
 local Echo = Spring.Echo
 local myTeamID, myPlayerID
@@ -36,9 +37,12 @@ local lastView -- save some redundant work
 local cx, cy, cz = 0, 0, 0 -- current camera position
 local fx, fy, fz = 0, 0, 0
 local iconsAsUI = false
-local fixIconsAsUI = false
 local maxFixedScale = 1
 local fovRatio = 1
+
+
+local Reset = function() end
+
 
 
 local glTexture = gl.Texture
@@ -430,12 +434,15 @@ local font1WOutline    = "LuaUI/Fonts/FreeSansBoldWOutline_14"     -- White outl
 local monobold        = "LuaUI/Fonts/FreeMonoBold_12"
 -- local monobold        = "FreeSansBold.otf"
 
-
 -- datas from HasViewChanged
 local Cam
 local Units
 local inSight
 local NewView, Visibles, VisibleIcons
+
+local initialized = false
+
+
 --
 local disarmUnits
 local lastStatus = WG.lastStatus or {}
@@ -479,9 +486,11 @@ local alphaAlly = 1
 local alphaHealth = 1
 local alphaPrio = 1
 local alphaReload = 1
-local initialized = false
 
 local scale = 1
+
+
+
 
 local debugChoice = 'none'
 local debugCustomProps = {
@@ -541,6 +550,7 @@ options.new_method = {
 	value = NEW_METHOD,
 	OnChange = function(self)
 		NEW_METHOD = self.value
+		Reset()
 		initialized = false
 	end,
 	hidden = true,
@@ -553,6 +563,7 @@ options.only_on_icons = {
 	desc = "draw only when unit is an icon",
 	value = onlyOnIcons,
 	OnChange = function(self)
+		Reset()
 		onlyOnIcons = self.value
 	end,
 	noHotkey = true,
@@ -563,6 +574,7 @@ options.auto_fix = {
 	desc = "Automatically draw on every units instead of just icons when the mode IconsAsUI is enabled. This is due to engine bug wrongly missing iconized state of units that are under ~95% build progress",
 	value = autoFix,
 	OnChange = function(self)
+		Reset()
 		autoFix = self.value
 	end,
 	noHotkey = true,
@@ -573,6 +585,7 @@ options.fine_pos = {
 	desc = "Take the icon size, fov and distance from Cam into consideration for finer position on the icon\nCheck for performance...",
 	value = useFinePos,
 	OnChange = function(self)
+		Reset()
 		useFinePos = self.value
 	end,
 	noHotkey = true,
@@ -586,6 +599,7 @@ options.scale = {
 	max             = 2.5,
 	step            = 0.01,
 	OnChange = function(self)
+		Reset()
 		scale = self.value
 	end,
 	noHotkey = true,
@@ -596,6 +610,7 @@ options.show_ally = {
 	type = 'bool',
 	value = showAllySelected,
 	OnChange = function(self)
+		Reset()
 		showAllySelected = self.value
 	end,
 	noHotkey = true,
@@ -607,22 +622,24 @@ options.ally_on_top = {
 	type = 'bool',
 	value = allyOnTop,
 	OnChange = function(self)
+		Reset()
 		allyOnTop = self.value
 	end,
 	noHotkey = true,
 	parents = {'show_ally', 'debugFont'},
 }
 options.alpha_ally = {
-	name            = '	..transparency',
-	type            = 'number',
-	value           = alphaAlly,
-	min             = 0,
-	max             = 1,
-	step            = 0.05,
+	name  = '\t..transparency',
+	type  = 'number',
+	value = alphaAlly,
+	min   = 0,
+	max   = 1,
+	step  = 0.05,
 	update_on_the_fly = true,
-	OnChange        = function(self)
-						alphaAlly = self.value
-					end,
+	OnChange = function(self)
+		Reset()
+		alphaAlly = self.value
+	end,
 	noHotkey = true,
 	parents = {'show_ally', 'tryFont'},
 }
@@ -634,24 +651,26 @@ options.show_health = {
 	value = showHealth,
 	OnChange = function(self)
 		showHealth = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	children = {'alpha_health'},
 }
 
 options.alpha_health = {
-	name            = '	..transparency',
-	type            = 'number',
-	value           = alphaHealth,
-	min             = 0,
-	max             = 1,
-	step            = 0.05,
+	name  = '\t..transparency',
+	type  = 'number',
+	value = alphaHealth,
+	min   = 0,
+	max   = 1,
+	step  = 0.05,
 	tooltipFunction = function(self)
-						return self.value
-					  end,
-	OnChange        = function(self)
-						alphaHealth = self.value
-					end,
+		return self.value
+	end,
+	OnChange  = function(self)
+		alphaHealth = self.value
+		Reset()
+	end,
 	noHotkey = true,
 	parents 		= {'show_health'},
 }
@@ -662,6 +681,7 @@ options.show_status = {
 	value = showStatus,
 	OnChange = function(self)
 		showStatus = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	children = {'alpha_status', 'show_command_status', 'show_non_manual_cons'},
@@ -674,6 +694,7 @@ options.show_non_manual_cons = {
 	value = showNonManualCons,
 	OnChange = function(self)
 		showNonManualCons = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	parents 		= {'show_status'},
@@ -685,6 +706,7 @@ options.show_command_status = {
 	value = showCommandStatus,
 	OnChange = function(self)
 		showCommandStatus = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	parents 		= {'show_status'},
@@ -701,6 +723,7 @@ options.alpha_status = {
 	update_on_the_fly = true,
 	OnChange        = function(self)
 		alphaStatus = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	parents 		= {'show_status'},
@@ -712,6 +735,7 @@ options.show_cloaked = {
 	value = showCloaked,
 	OnChange = function(self)
 		showCloaked = self.value
+		Reset()
 	end,
 	noHotkey = true,
 }
@@ -722,6 +746,7 @@ options.show_prio = {
 	value = showPrio,
 	OnChange = function(self)
 		showPrio = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	children = {'alpha_prio'},
@@ -737,6 +762,7 @@ options.alpha_prio = {
 	update_on_the_fly = true,
 	OnChange        = function(self)
 		alphaPrio = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	parents 		= {'show_prio'},
@@ -749,6 +775,7 @@ options.show_reload = {
 	value = showReload,
 	OnChange = function(self)
 		showReload = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	children = {'alpha_reload'},
@@ -786,6 +813,9 @@ options.custom_reload = {
 			t[defID] = bool
 		end
 	end,
+	OnChange = function(self)
+		Reset()
+	end,
 	noHotkey = true,
 	noRemove = true,
 	children = {'show_reload'},
@@ -801,11 +831,23 @@ options.alpha_reload = {
 	update_on_the_fly = true,
 	OnChange        = function(self)
 		alphaReload = self.value
+		Reset()
 	end,
 	noHotkey = true,
 	parents 		= {'show_reload'},
 }
 
+function Reset()
+	if initialized then
+		lastView = -1
+		for id, unit in pairs(Units) do
+			if type(id) == 'number' then
+				unit.lastInfo = nil
+				unit.info = nil
+			end
+		end
+	end
+end
 
 -- options.lbl_debug = {
 -- 	type = 'label',
@@ -873,24 +915,21 @@ options.debugChoice = {
 		if debugChoice ~= 'none' then
 			lastStatus = {}
 		end
+		Reset()
 	end,
 	noHotkey = true,
 }
 
-local setPropWindow
+
 options.setCustomProp = {
 	name = 'Debug Custom Property',
 	desc = '/setpropicon for rapid access',
-	type = 'button',
-	value = false,
+	type = 'table',
+	value = debugCustomProps,
 	OnChange = function(self)
-		if setPropWindow and not setPropWindow.disposed then
-			setPropWindow:Dispose()
-			setPropWindow = nil
-		else
-			setPropWindow = CreateWindowTableEditer(debugCustomProps, 'debugCustomProps')
-		end
+		Reset()
 	end,
+
 	action = 'setpropicon',
 }
 
@@ -919,6 +958,7 @@ options.currentTryFont = {
 				end
 				symbolSelAlly.str = string.char(currentTryFont)
 			end
+			Reset()
 		end
 	end,
 }
@@ -929,15 +969,12 @@ options.dbgMissingUnits = {
 	value = debugMissingUnits,
 	OnChange = function(self)
 		debugMissingUnits = self.value
+		Reset()
 	end,
 	dev = true,
 }
 
 local options = options
-local debugging = true -- need UtilsFunc.lua
-local f = debugging and WG.utilFuncs
-
-
 
 local spGetUnitDefID                = Spring.GetUnitDefID
 local spGetAllUnits                 = Spring.GetAllUnits
@@ -988,10 +1025,6 @@ local spGetUnitHealth = Spring.GetUnitHealth
 local spIsUnitVisible = Spring.IsUnitVisible
 local spGetAllUnits  = Spring.GetAllUnits
 local spGetUnitIsDead = Spring.GetUnitIsDead
-
-
-local GetIconMidY
-
 
 
 local remove = table.remove
@@ -1056,13 +1089,6 @@ local function ApplyColor(id, defID, blink, statusColor, healthColor)
 	end
 
 	if useFinePos then
-		-- LOOK UnitDrawer.cpp LINE 420
-		-- local distFromCam = diag(cx-x, cy-y, cz-z)
-		-- distFromCam = distFromCam * 1/fovRatio
-		-- y = GetIconMidY(defID or 0, y, gy, distFromCam)
-		-- if true or switch then
-			-- x, y, z = Spring.GetUnitViewPosition(id, true)
-		-- end
 		y = GetIconWorldMid(defID, x, y, z, gy)
 	end
 
@@ -1090,27 +1116,7 @@ local function DrawUnit(id, unit, blink)
 		 = info[1], info[2], info[3], info[4], info[5], info[6], info[7], info[8]
 		local isIcon = onlyOnIcons or VisibleIcons[id]
 		if isIcon then
-			if iconsAsUI then
-				-- y = gy
-				-- if id == 3482 then
-				-- 	Echo("gy:"..tostring(gy)..", y:"..tostring(y), spGetGroundHeight(x, z))
-				-- end
-				-- local off = UnitDefs[unit.defID].customParams.midposoffset
-				-- Echo("off:"..tostring(off))
-				-- local off = (UnitDefs[unit.defID].radius/30)
-				-- y, gy = y - off, gy - off
-				-- if id == 3482 then
-				-- 	Echo('off', off)
-				-- end
-			end
 			if useFinePos then
-				-- LOOK UnitDrawer.cpp LINE 420
-				-- local distFromCam = diag(cx-x, cy-y, cz-z)
-				-- distFromCam = distFromCam * 1/fovRatio
-				-- y = GetIconMidY(unit.defID or 0, y, gy, distFromCam)
-				-- if true or switch then
-					-- x, y, z = Spring.GetUnitViewPosition(id, true)
-				-- end
 				y = GetIconWorldMid(unit.defID, x, y, z, gy)
 			end
 		end
@@ -1366,6 +1372,7 @@ local GlobalDraw = function()
 	fovRatio = fov / 45
 	local updateFrame = currentFrame - updateRate
 	-- Echo("currentFrame, currentFrame is ", currentFrame, currentFrame)
+
 	for id in pairs(subjects) do
 		local unit = Units[id]
 		if not unit then
@@ -1400,7 +1407,9 @@ local GlobalDraw = function()
 				lastStatus[id] = nil
 			else
 				local info = unit.info
-				ApplyColor(id, unit.defID, blink, info[1], info[2])
+				if info then
+					ApplyColor(id, unit.defID, blink, info[1], info[2])
+				end
 			end
 		end
 	end
@@ -1873,7 +1882,6 @@ function widget:DrawScreenEffects()
 		InitGL()
 		initialized = true
 	end
-
 	if globalList then
 		if lastView ~= NewView[5] then -- 50% faster
 			glDeleteList(globalList)
@@ -1964,6 +1972,12 @@ function widget:Initialize()
 	myTeamID, myPlayerID = Spring.GetMyTeamID(), Spring.GetMyPlayerID()
 
 	Units = Cam.Units
+	for id, unit in pairs(Units) do
+		if type(id) == 'number' then
+			unit.lastInfo = nil
+			unit.info = nil
+		end
+	end
 	widget:ViewResize(Spring.GetViewGeometry())
 
 	widgetHandler.actionHandler:AddAction( -- we cannot set the action through epic menu option or it won't switch as desired
