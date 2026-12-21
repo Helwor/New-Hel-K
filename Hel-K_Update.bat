@@ -441,26 +441,26 @@ function Main {
             }
         }
 
-        # # ---- 2b. A newer version of this very script? --------------------------
-        # # If the package holds a different Hel-K_Update.bat than the one running,
-        # # install it and restart with it (exit code 77 tells the .bat part to do so).
-        # # '--self-updated', given to the restarted copy, prevents any loop.
-        # if (($env:HELK_SELF) -and (-not ($ArgList -contains '--self-updated'))) {
-        #     $newSelf = Join-Path $pkg 'Hel-K_Update.bat'
-        #     $mySelf  = Join-Path $X $env:HELK_SELF
-        #     if ((Test-Path -LiteralPath $newSelf) -and (Test-Path -LiteralPath $mySelf) -and (-not (Same-Content $newSelf $mySelf))) {
-        #         Say ''
-        #         Say 'A new version of this script is available.' 'Yellow'
-        #         if ($DryRun) {
-        #             Say 'DRY RUN: a real run would install it and restart with it. Stopping here, nothing was changed.' 'Magenta'
-        #             return
-        #         }
-        #         [void](Install-File $newSelf $mySelf $env:HELK_SELF 'Hel-K_Update.bat' $false)
-        #         Say 'Restarting with the new version ...' 'Yellow'
-        #         $script:ExitCode = 77
-        #         return
-        #     }
-        # }
+        # ---- 2b. A newer version of this very script? --------------------------
+        # If the package holds a different Hel-K_Update.bat than the one running,
+        # install it and restart with it (exit code 77 tells the .bat part to do so).
+        # '--self-updated', given to the restarted copy, prevents any loop.
+        if (($env:HELK_SELF) -and (-not ($ArgList -contains '--self-updated'))) {
+            $newSelf = Join-Path $pkg 'Hel-K_Update.bat'
+            $mySelf  = Join-Path $X $env:HELK_SELF
+            if ((Test-Path -LiteralPath $newSelf) -and (Test-Path -LiteralPath $mySelf) -and (-not (Same-Content $newSelf $mySelf))) {
+                Say ''
+                Say 'A new version of this script is available.' 'Yellow'
+                if ($DryRun) {
+                    Say 'DRY RUN: a real run would install it and restart with it. Stopping here, nothing was changed.' 'Magenta'
+                    return
+                }
+                [void](Install-File $newSelf $mySelf $env:HELK_SELF 'Hel-K_Update.bat' $false)
+                Say 'Restarting with the new version ...' 'Yellow'
+                $script:ExitCode = 77
+                return
+            }
+        }
 
         $files = @{}
         $pkgLen = $pkg.Length
