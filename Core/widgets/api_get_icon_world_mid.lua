@@ -29,6 +29,7 @@ do
 	local spGetGroundHeight = Spring.GetGroundHeight
 	local RADIUS_SCALE = 30
 	local iconCache = {}
+	local dummy_def = {iconType = 'default'}
 	local function IconWorldMid(x, y, z, size)
 		if realIconsAsUI then
 			return y
@@ -47,11 +48,11 @@ do
 		return y
 	end
 	function GetIconWorldMid(defID, x, y, z)
-		local cache = iconCache[defID]
+		local cache = iconCache[defID or -1]
 		if not cache then
 			cache = {}
-			local def = UnitDefs[defID]
-			local name = def.iconType
+			local def = defID and UnitDefs[defID] or dummy_def
+			local name = def.iconType or 'default'
 			local icon = iconTypes[name]
 			cache.size = icon.size
 			cache.radarSize = size
