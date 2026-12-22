@@ -2728,14 +2728,10 @@ function widget:GameFrame(frame)
 				myClusters = {}   
 			else
 				local noise
-				if not t[1] then
-					myClusters = {}
+				if old then
+					myClusters, noise = WG.DBSCAN_clusterOLD(t, cfg.cluster_range, cfg.min_cluster_size)
 				else
-					if old then
-						myClusters, noise = WG.DBSCAN_clusterOLD(t, cfg.cluster_range, cfg.min_cluster_size)
-					else
-						myClusters, noise = WG.DBSCAN_cluster3(t, cfg.cluster_range, cfg.min_cluster_size)
-					end
+					myClusters, noise = WG.DBSCAN_cluster3(t, cfg.cluster_range, cfg.min_cluster_size)
 				end
 				for i,cluster in ipairs(myClusters) do
 					local totalx,totalz, cnt = 0, 0, cluster.n or #cluster
