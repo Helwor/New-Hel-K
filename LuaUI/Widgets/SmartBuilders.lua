@@ -997,9 +997,6 @@ local function UpdateResources()
 	res.needE = res.eReserve - res.eCur - res.eDelta
 	OrderDraw('balance',Debug.showBalance() and 'E')
 
-
-
-
 end
 
 local function UpdateResourcesQuick()
@@ -2724,7 +2721,7 @@ function widget:GameFrame(frame)
 			if next(t) then
 				local noise
 				if not t[1] then
-					myCluster = {}
+					myClusters = {}
 				else
 					if old then
 						myClusters, noise = WG.DBSCAN_clusterOLD(t, cfg.cluster_range, cfg.min_cluster_size)
