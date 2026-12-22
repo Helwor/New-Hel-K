@@ -16,7 +16,7 @@ end
 --IMPORTANT NOTE: 
 -- !! drone doesnt exist anymore in radar, actually unitdef.stealth is responsible from not beeing displayed in radar
 -- !! Update come before PreUnit, unit visible can be detected in update, BUT ICONIZED STATE IS DETECTED FIRST AT PRE UNIT
--- !! PreUnit order is reversed, widget having lower layer will NOT COME FIRST FOR THIS CALLIN
+-- !! DrawWorldPreUnit order is reversed, widget having lower layer will NOT COME FIRST FOR THIS CALLIN
 -- so we have to make another with high layer for registering iconized unit
 -- !! Unit discovered directly by Los WILL TRIGGER ENTEREDRADAR AFTER
 -- !! Unit STRUCTURE discovered By Los ONCE will be seen as static build icon when entering radar again, BUT THE DEFID CANNOT BE RETRIEVED
@@ -392,17 +392,14 @@ local function dbgStateComment(id, event)
 	-- ) 
 end
 
-
-
 local function GetPos(self, threshold, force) -- method of unit to get its position, to be used by any widget, threshold is the frame delta acceptance
 	local pos = self.pos
 	if (force or self.isInRadar) and (
 		threshold < 0
-		or not (self.isStructure and self.isKnown) and (pos.frame or -2) < currentFrame + (threshold or 0)
+		or not (self.isStructure and self.isKnown) and (pos.frame or -2) < currentFrame - (threshold or 0)
 	) then
 		pos.frame = currentFrame
 		local p1, p2, p3, p4, p5, p6 = spGetUnitPosition(self.id, true)
-		
 		if not p1 then
 			if not DEBUGGED[self.id] then
 				Spring.PlaySoundFile(tickSound, 0.95, 'ui')
@@ -430,7 +427,6 @@ local function GetPos(self, threshold, force) -- method of unit to get its posit
 		end
 	end
 	return  pos[1], pos[2], pos[3], pos[4], pos[5], pos[6]
-
 end
 
 -----------------------------------------
@@ -1274,7 +1270,12 @@ function widget:UnitCreated(id, defID, teamID, builderID)
 		inSight[id] = unit
 
 	else -- recycled or plop
-		DetectUnitChanges(unit, id, teamID, defID, true) 
+		DetectUnitChanges(unit, id, teamID, defID, true)
+		-- Plop: GAME BUG UnitFinished ran before unit_centeroffset moved the midPos
+		if unit.created_from == 'UnitFinished' and unit.isStructure then
+			unit:GetPos(-1, true)
+			unit.create_pos = {unit.pos[1], unit.pos[2], unit.pos[3]}
+		end
 		-- Spring.PlaySoundFile(tickSound, 0.95, 'ui')
 	end
 end
