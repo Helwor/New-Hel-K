@@ -849,9 +849,9 @@ local function FindBissect(x, z, s1, s2, e1, e2) -- actually clamping a point in
 	-- count = (count or 0) + 1
 	local ps = diag(x-s1, z-s2)
 	local se = diag (s1-e1, s2-e2)
-    if se == 0 then
-        return s1, s2
-    end
+	if se == 0 then
+		return s1, s2
+	end
 	local hyps = diag(se, ps)
 	local pe = diag(x-e1, z-e2)
 	if pe > hyps then
@@ -2718,7 +2718,15 @@ function widget:GameFrame(frame)
 				time1 = spDiffTimers(spGetTimer(), time1)
 				time2 = spGetTimer()
 			end
-			if next(t) then
+			local isEmpty
+			if old then
+				isEmpty = not next(t)   -- keyed by unitID
+			else
+				isEmpty = t.n == 0      -- array with a count
+			end
+			if isEmpty then
+				myClusters = {}   
+			else
 				local noise
 				if not t[1] then
 					myClusters = {}
@@ -2777,8 +2785,6 @@ function widget:GameFrame(frame)
 					Echo(all_n .. ' clusters,\n' .. str:sub(1,-3),'total: ' .. total,noise and ('noises: ' .. #noise) or '')
 
 				end
-			else
-				myClusters = EMPTY_TABLE
 			end
 		end
 	end
