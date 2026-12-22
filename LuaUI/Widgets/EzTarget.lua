@@ -71,6 +71,7 @@ local spGetTeamUnitsByDefs          = Spring.GetTeamUnitsByDefs
 -- local spGetGameFrame             = Spring.GetGameFrame
 local spGetUnitRulesParam           = Spring.GetUnitRulesParam
 local spGetModKeyState              = Spring.GetModKeyState
+local spGetConfigInt                = Spring.GetConfigInt
 -- local iconTypesPath = LUAUI_DIRNAME .. "Configs/icontypes.lua"
 -- local icontypes = VFS.FileExists(iconTypesPath) and VFS.Include(iconTypesPath)
 
@@ -281,7 +282,7 @@ local opt = {
 	suppressRepairCloaked = true,
 	findStaticRepair = true,
 
-	findBuilderToGuard = true,
+	builderFindBuilderToGuard = true,
 	findUnitToGuard = true,
 	smartLoadUnload = true,
 
@@ -334,7 +335,7 @@ options_order = {
 	'lbl_alt_rclick',
 	'altRightAttackForceGround',
 	'smartLoadUnload',
-	'findBuilderToGuard',
+	'builderFindBuilderToGuard',
 	'findUnitToGuard',
 
 	'lbl_sel',
@@ -555,11 +556,11 @@ options.smartLoadUnload = {
 	end,
 }
 
-options.findBuilderToGuard = {
-	name = 'Find another builder to guard',
-	desc = 'if ALT is held and a con is selected, will help find another builder to guard',
+options.builderFindBuilderToGuard = {
+	name = 'Builder find another builder to guard',
+	desc = 'if ALT is held and a con/factory is selected, will help find another builder to guard',
 	type = 'bool',
-	value = opt.findBuilderToGuard,
+	value = opt.builderFindBuilderToGuard,
 	noHotkey = true,
 	OnChange = function(self)
 		opt[self.key] = self.value
@@ -982,7 +983,7 @@ local function Evaluate(type, id, engineCmd)
 	end
 	local v, s, WG = v, s, WG
 	local alt, ctrl, meta, shift = spGetModKeyState()
-
+	local now = os.clock()
 
 	if WG.drawingPlacement or (WG.EzSelecting and not meta) or WG.panning then
 		reset()
@@ -1060,7 +1061,7 @@ local function Evaluate(type, id, engineCmd)
 		reset()
 		upd.updating = false
 		return v.cmdOverride
-	end        
+	end
 	if alt and rmb then
 		-- if v.moddedCmd == CMD_MANUALFIRE and not selContext.hasLobster and wh.mouseOwner and wh.mouseOwner.GetInfo().name == 'CustomFormations2' then
 		-- 	-- continue working for CF2 -- TODO: make CF2 ask for it
@@ -1084,6 +1085,7 @@ local function Evaluate(type, id, engineCmd)
 	v.moddedTarget, s.moddedSelect =  EzTarget(wantTarget, wantSelect, selContext.hasAirAttacker)
 	local traced, tracedDefID,  isAllied, isMine, isEnemy
 	local onSelf
+	local _self = not sel[2] and sel[1]
 	if type == 'unit' then
 		local unit = Units[id]
 		if unit then
@@ -1303,72 +1305,72 @@ local function Evaluate(type, id, engineCmd)
 
 	----- managing behaviours with alt that doesnt require active command
 	if alt then
-		if selContext.hasControllableRepairer then
-			if opt.findBuilderToGuard then
-				for i, id in ipairs(minesByDist) do
-					local defID = mines[id]
-					if factoryDefID[defID] or controllableRepairerDefID[defID] then
-						if not onSelf then
-							builderToGuard = id
-							break
+		if minesByDist[1] then
+			local moddedTarget
+			if opt.builderFindBuilderToGuard then
+				if selContext.hasControllableRepairer or selContext.hasFactory then
+					for i, id in ipairs(minesByDist) do
+						if id ~= _self then
+							local defID = mines[id]
+							if factoryDefID[defID] or controllableRepairerDefID[defID] then
+								builderToGuard = id
+								moddedTarget = id
+								break
+							end
 						end
 					end
 				end
-				if builderToGuard then
-					v.moddedTarget = builderToGuard
-					SetColor(builderToGuard, yellow)
+			end
+			if not moddedTarget and not canTransport then
+				if opt.findUnitToGuard then
+					for i, id in ipairs(minesByDist) do
+						if id ~= _self then
+							local defID = mines[id]
+							if not immobileDefID[defID] then
+								unitToGuard = id
+								moddedTarget = id
+								break
+							end
+						end
+					end
+				end
+				-- if not moddedTarget then
+				-- 	moddedTarget = minesByDist[1]
+				-- end
+			end
+			if moddedTarget then
+				v.moddedTarget = moddedTarget
+				if moddedTarget ~= s.moddedSelect then
+					SetColor(moddedTarget, yellow)
 				end
 			end
 		end
-		if not builderToGuard and not canTransport and opt.findUnitToGuard then
-			for i, id in ipairs(minesByDist) do
-				if id ~= s.moddedSelect then
-					unitToGuard = id
-					break
-				end
-			end
-			if not unitToGuard then
-				if traced and traced ~= s.moddedSelect and not isEnemy then
-					unitToGuard = traced
-				end
-			end
-			if unitToGuard then
-				v.moddedTarget = unitToGuard
-				SetColor(unitToGuard, yellow)
-			end
-		end
-
-
-	end
-
 	----- managing non alt behaviour
-
-	if not (alt or --[[shift or--]] ctrl) then
+	elseif not (alt or shift or ctrl) then
 		-- switch selection (not alt) static build/unit under cursor
-		local modSelChanged = false
-		if modSelDefID then
+		-- local modSelChanged = false
+		local inDoubleClickTime = now - s.clickTime <= toleranceTime
+		if modSelDefID and opt.selPrefer ~= 'none' and not inDoubleClickTime then
 			local closest = s.moddedSelect
 			local secondClosest = minesByDist[2]
 			local lastAcquired = v.lastAcquiredSelect
 			if secondClosest and secondClosest ~= lastAcquired then
 				local newclosest
-				local dist1 = poses[closest][3]
-				local dist2 = poses[secondClosest][3]
-				local separation = math.abs(dist2 - dist1)
-
-				if opt.selPrefer ~= 'none' and separation < 6 then
+				local p1, p2 = poses[closest], poses[secondClosest]
+				local separation = diag(p1[1] - p2[1], p1[2] - p2[2])
+				if separation < 16 then
 					local preferFunc = preferFuncsCheck[opt.selPrefer]
 					local isStatic = immobileDefID[modSelDefID]
 					local isFac = factoryDefID[modSelDefID]
 					newclosest = preferFunc(isStatic, isFac, closest, lastAcquired, secondClosest, mines[secondClosest])
 				end
-				if not newclosest and separation < 2 and lastAcquired == closest then
-					newclosest = secondClosest
-				end
+				-- if not newclosest --[[and separation < 2]] and lastAcquired == closest then
+				-- 	newclosest = secondClosest
+				-- end
 				if newclosest then
 					SetColor(closest, pink)
 					s.moddedSelect = newclosest
-					modSelChanged = true
+					-- modSelChanged = true
 					SetColor(newclosest, teal)
 				end
 			end
@@ -1385,10 +1387,14 @@ local function Evaluate(type, id, engineCmd)
 		if selContext.hasControllableRepairer then
 			if not padToRearm then
 				local hasCloakedConUnderAreaCloak = false, false
-				if v.defaultCmd == CMD_GUARD and not onSelf and s.moddedSelect then -- Repair the closest unit in case of trace would point to self
-					local hp, maxhp = spGetUnitHealth(s.moddedSelect)
-					if maxhp > hp then
-						buildToFinish = s.moddedSelect
+				if (v.defaultCmd == CMD_GUARD or v.defaultCmd == CMD_RAW_MOVE)
+					and s.moddedSelect and _self ~= s.moddedSelect
+				then -- Repair the closest unit in case of trace would point to self
+					if poses[s.moddedSelect][3] < 20 then
+						local hp, maxhp = spGetUnitHealth(s.moddedSelect)
+						if maxhp > hp then
+							buildToFinish = s.moddedSelect
+						end
 					end
 				elseif v.defaultCmd == CMD_REPAIR or v.moddedCmd == CMD_REPAIR then
 					--[[if v.moddedCmd == CMD_ATTACK and v.defaultCmd == CMD_REPAIR then -- not clean
@@ -1467,11 +1473,11 @@ local function Evaluate(type, id, engineCmd)
 			or buildToFinish and CMD_REPAIR
 			or canTransport and alt and (canLoadLight or canLoadHeavy) and CMD_LOAD_UNITS
 			or not (isAllied or isMine) and commandMap['Attack'] and CMD_ATTACK
-			or engineCmd == CMD_GUARD and v.defaultTarget and (
-				v.moddedTarget and CMD_ATTACK
-				or alt and not onSelf and CMD_GUARD
-				or CMD_RAW_MOVE
-			)
+			-- or engineCmd == CMD_GUARD and v.defaultTarget and (
+			-- 	v.moddedTarget and CMD_ATTACK
+			-- 	or alt and not onSelf and CMD_GUARD
+			-- 	or CMD_RAW_MOVE
+			-- )
 		)
 		or not alt and (
 				engineCmd == CMD_GUARD
@@ -1480,6 +1486,8 @@ local function Evaluate(type, id, engineCmd)
 				or onSelf and engineCmd == CMD_REPAIR
 			)   
 			and CMD_RAW_MOVE
+
+
 	if alt and opt.altRightAttackForceGround then
 		if v.moddedCmd == CMD_ATTACK or not v.moddedCmd and v.defaultCmd == CMD_ATTACK then
 			-- remove modded target if attack with alt
@@ -1622,6 +1630,7 @@ function widget:CommandsChanged()
 	selContext.lobsters                     = mySelection.lobsters
 
 	selContext.hasTransport                 = mySelection.hasTransport
+	selContext.hasFactory                   = mySelection.hasFactory
 
 	selContext.hasDgunOnAlt                 = hasDgunOnAlt
 
@@ -1689,7 +1698,7 @@ UpdateSelection = function(sel,newsel)
 	s.acquiredSelect = false
 	checkForSelBox = false
 	-- Echo("want",f.l(selByID)," newsel is ",f.l(newselByID))
-	if not CompareIDTables(selByID,newselByID) then
+	if not CompareIDTables(selByID, newselByID) then
 		-- Echo('tables differ', ByIndex(selByID)[1])
 		-- for k,v in pairs(ByIndex(selByID)) do
 		--     Echo('in index',k,v)
@@ -1699,7 +1708,7 @@ UpdateSelection = function(sel,newsel)
 	-- else
 	--     Echo(os.clock(),'tables are the same')
 	end
-	return
+	return 
 	-- Echo("sel[1] is ", sel[1],'s.acquiredSelect:',s.acquiredSelect)
 
 end
@@ -1761,18 +1770,23 @@ end
 v.lastmx, v.lastmy = -1, -1
 
 v.lastView = WG.NewView[5]
+local timePassed = 0
 function widget:Update(dt)
 	local mx,my,lmb,mmb,rmb, outsideSpring = spGetMouseState()
 	local mouseMoved = 	v.lastmx ~= mx or v.lastmy ~= my
 
 	local thisView = WG.NewView[5]
 	local isNewView = thisView ~= v.lastView
-	updateAllowed = isNewView or mouseMoved or updateAllowed
+	timePassed = timePassed + dt
+	updateAllowed = updateAllowed or isNewView or mouseMoved or timePassed > 0.1
+	if updateAllowed then
+		timePassed = 0
+	end
 	v.lastmx, v.lastmy = mx, my
 	v.lastView = thisView
 
 	aboveMinimap = spIsAboveMiniMap(mx, my)
-	IconsAsUI = Spring.GetConfigInt('UnitIconsAsUI', 0) == 1
+	IconsAsUI = spGetConfigInt('UnitIconsAsUI', 0) == 1
 	local realMousePress = lmb or mmb or rmb
 	if v.mousePressed and not realMousePress then
 		-- Echo('EzTARGET CORRECTED IN UPDATE, actually NOT PRESSED ',spGetMouseState())
@@ -1816,9 +1830,11 @@ function widget:Update(dt)
 		end
 	end
 	if outsideSpring or screen0.hoveredControl then
-		if not lmb  and checkForSelBox then
-			s.acquiredSelect = false
-			checkForSelBox = false
+		if not lmb then
+			if checkForSelBox then
+				s.acquiredSelect = false
+				checkForSelBox = false
+			end
 			reset()
 		end
 		return
@@ -2330,14 +2346,6 @@ end
 
 
 do --- EzTarget ---
-	iconSizeByDefID = WG.iconSizeByDefID
-	local GetIconMidY = WG.GetIconMidY
-	if not GetIconMidY then
-		Echo("WARN EzTarget doesn\'t got WG.GetIconMidY")
-		function GetIconMidY(defID,y)
-			return y
-		end
-	end
 	local spWorldToScreenCoords = Spring.WorldToScreenCoords
 	local spGetMouseState = Spring.GetMouseState
 
@@ -2367,6 +2375,7 @@ do --- EzTarget ---
 	local lightblue = unpack({COLORS.lightblue})
 
 	local cos,sin,pi = math.cos, math.sin, math.pi
+	local tsort, tinsert = table.sort, table.insert -- much faster
 	local spGetUnitsInScreenRectangle = Spring.GetUnitsInScreenRectangle
 	
 	local freeze
@@ -2381,7 +2390,6 @@ do --- EzTarget ---
 			return cached[id]
 		end
 	end
-	local tsort, tinsert = table.sort, table.insert -- much faster
 	local clampscreen = function(x,y)
 		if x > vsx - 1 then
 			x = vsx - 1
@@ -2498,7 +2506,7 @@ do --- EzTarget ---
 
 							gy = spGetGroundHeight(gpos[4], gpos[6]) 
 							y = gy
-							if math.abs(_pos[2] - gy) < 10 then
+							if _pos and math.abs(_pos[2] - gy) < 10 then
 								if nature ~= 'sky' then
 									-- Echo('found ground')
 									x, z = edgeX or _pos[1], edgeZ or _pos[3]
@@ -2513,7 +2521,7 @@ do --- EzTarget ---
 
 						until nature ~= 'sky' or tries == 3
 					end
-					if not done and (math.abs(_pos[2] - gy) < 10 or nature == 'sky') then
+					if not done and _pos and (math.abs(_pos[2] - gy) < 10 or nature == 'sky') then
 						if nature ~= 'sky' then
 							x, z = edgeX or _pos[1], edgeZ or _pos[3]
 						end
@@ -2661,13 +2669,22 @@ do --- EzTarget ---
 		-- due to radar position being different than the real and since the function take the real into account
 		-- we have to enlarge the rectangle of search
 		local wobbling = 55000 / Cam.relDist
-		wobbling = 0
+		-- wobbling = 0
 		rMax = rMax + wobbling
 		local fov = Cam.fov
 		local diag = diag
-		for _, id in pairs(spGetUnitsInScreenRectangle(mx - rMax, my - rMax, mx + rMax, my + rMax))  do
+		local farIconHax = IconsAsUI and Cam.relDist > 4000 -- ENGINE BUG in IconsAsUI, units in construction are not flagged as icon
+		local tracedType, traced = spTraceScreenRay(mx, my)
+		if tracedType ~= 'unit' then
+			traced = false
+		end
+		local closeUnits = spGetUnitsInScreenRectangle(mx - rMax, my - rMax, mx + rMax, my + rMax)
+		if traced then
+			tinsert(closeUnits, traced)
+		end
+		for _, id in pairs(closeUnits)  do
 			local unit = Units[id]
-			if unit then
+			if unit and not poses[id] then
 				-- local isEnemy, isMine = not spIsUnitAllied(id), spGetUnitTeam(id) == v.myTeamID
 				local isEnemy, isMine, isAllied = unit.isEnemy, unit.isMine, unit.isAllied
 				-- local defID = spGetUnitDefID(id)
@@ -2676,26 +2693,23 @@ do --- EzTarget ---
 					local bx,by,bz,x,y,z = unit:GetPos(1,true)
 					if x then
 						-- local x,y,z = spGetUnitPosition(id)
-						local gy = spGetGroundHeight(x,z)
 						local distFromCam = diag( cx - x,  cy - y, cz - z)
 						distFromCam = distFromCam * fov / 45
 						if distFromCam > opt.ezTargetThreshold then
 
-							local isIcon = isIcon[id] or not inSight[id]
-							if isIcon and defID then
-								y = GetIconMidY(defID, y, gy, distFromCam)
+							local isIcon = isIcon[id] or not inSight[id] or farIconHax
+							if isIcon then
+								y = GetIconWorldMid(defID, x, y, z)
 							end
 							local sx,sy = spWorldToScreenCoords(x,y,z) 
-							if IconsAsUI then
-								sy = sy - 3
-							end
 							local scrDist = diag(mx - sx, my - sy)
+							-- Echo("scrDist:", id, scrDist)
 							-- str = str .. ', [' .. id .. '] dist: ' .. round(scrDist)
 							-- local nature, pos = spTraceScreenRay(sx,sy,true,true,true,false)
 							local inMaxRange = scrDist <= rMax
 							if inMaxRange then
 								if isEnemy and wantEnemy and not ignoreTargetDefID[defID] then
-									if scrDist <= rTarget then
+									if scrDist <= rTarget or id == traced then
 										-- if not v.customRadius or scrDist<=v.customRadius then
 											if scrDist < mindistEnemy then
 												mindistEnemy = scrDist
@@ -2707,7 +2721,7 @@ do --- EzTarget ---
 											enemiesByDist[ebd] = id
 										-- end
 									end
-								elseif scrDist <= rSelect then
+								elseif scrDist <= rSelect or id == traced then
 									if isMine and wantMine and not (spGetUnitNoSelect(id, cached) or spGetUnitTransporter(id) or ignoreSelectDefID[defID]) then
 										if scrDist<mindistMine then
 											mindistMine = scrDist
@@ -2719,7 +2733,7 @@ do --- EzTarget ---
 										minesByDist[mbd] = id
 										-- tinsert(minesByDist,id)
 									elseif isAllied and wantAllied and EzAlliedDefID[defID] then
-										if scrDist<mindistAllied then
+										if scrDist<mindistAllied or id == traced then
 											mindistAllied = scrDist
 											closestAllied = id
 										end
@@ -3160,7 +3174,7 @@ function widget:Initialize()
 	-- if MorphFinishedOwner then
 	--     MorphFinishedOwner.
 	widget:PlayerChanged(Spring.GetMyPlayerID())
-
+	GetIconWorldMid = WG.GetIconWorldMid
 end
 
 function widget:Shutdown()
