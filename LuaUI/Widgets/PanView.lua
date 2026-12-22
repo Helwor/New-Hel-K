@@ -1652,7 +1652,7 @@ function widget:KeyPress(key, mods, isRepeat)
 	--     -- Echo('DS: ' .. DScount)
 	--     -- Echo('page: ' .. page)
 	-- end
-	alt, ctrl,meta,shift = mods.alt, mods.ctrl, mods.meta, mods.shift
+	alt, ctrl,meta, shift = mods.alt, mods.ctrl, mods.meta, mods.shift
 	if v.panning then
 		 return true
 	end
@@ -2055,7 +2055,7 @@ function widget:MouseRelease(mx, my, button, fake)
 	if v.zoomed_in then
 		v.zoomed_in = false 
 	end
-	if cfg.spawn_at_center and not v.active and mx ~= center_x and my ~= center_y then
+	if cfg.spawn_at_center and not v.active and (mx ~= center_x or my ~= center_y) then
 		spWarpMouse(center_x,center_y)
 		-- Echo('warp mouse release')
 		v.last_mx, v.last_my = center_x, center_y
