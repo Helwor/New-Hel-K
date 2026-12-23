@@ -97,7 +97,7 @@ local transportDefID = WG.transportDefID
 local heavyTransportDefID = WG.heavyTransportDefID
 local commDefID = WG.commDefID
 local jumperDefID = WG.jumperDefID
-local immobileDefID, turretDefID = WG.immobileDefID, WG.turretDefID
+local immobileDefID, turretDefID, factoryDefID = WG.immobileDefID, WG.turretDefID, WG.factoryDefID
 ------
 
 
@@ -236,7 +236,7 @@ function widget:CommandsChanged()
 
 	local hasPuppy, hasWidow, hasImpaler = false, false, false
 
-	local hasImmobile, hasTurret = false, false
+	local hasImmobile, hasTurret, hasFactory = false, false, false
 
 	local hasComm = false
 	local hasDgunCom = false
@@ -284,6 +284,8 @@ function widget:CommandsChanged()
 			hasImmobile = true
 			if not hasTurret and turretDefID[defID] then
 				hasTurret = true
+			elseif not hasFactory and factoryDefID[defID] then
+				hasFactory = true
 			end
 		elseif commDefID[defID] then
 			hasComm = true
@@ -347,32 +349,32 @@ function widget:CommandsChanged()
 
 	mySelection.hasAirAttacker  = hasAirAttacker
 
-	mySelection.hasPlane 		= hasPlane
+	mySelection.hasPlane        = hasPlane
 	mySelection.hasBomber       = hasBomber
 	mySelection.hasAirDgun      = hasAirDgun
 
-	mySelection.hasGunship		= hasGunship
+	mySelection.hasGunship      = hasGunship
 	mySelection.hasKrow         = hasKrow
 	mySelection.hasRev          = hasRev
-	mySelection.hasAthena		= hasAthena
-	mySelection.hasOnlyAthena	= hasOnlyAthena
+	mySelection.hasAthena       = hasAthena
+	mySelection.hasOnlyAthena   = hasOnlyAthena
 
 	mySelection.hasJumper       = hasJumper
 	mySelection.jumpers         = jumpers
 
 	mySelection.hasImmobile     = hasImmobile
-	mySelection .hasTurret      = hasTurret
-
+	mySelection.hasTurret       = hasTurret
+	mySelection.hasFactory      = hasFactory
 	mySelection.hasBomb         = hasBomb
-	mySelection.hasComm			    = hasComm
+	mySelection.hasComm         = hasComm
 	mySelection.hasDgunCom      = hasDgunCom
-
-	mySelection.count 			= totalCount
-	mySelection.isSmall			= totalCount < 4
 
 	mySelection.hasAirAttacker  = hasAirAttacker
 
-	--
+	mySelection.count           = totalCount
+	mySelection.isSmall         = totalCount < 4
+
+
 	RemapCommands()
 end
 
