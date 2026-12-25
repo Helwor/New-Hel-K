@@ -13,6 +13,7 @@ function widget:GetInfo()
 end
 -- TODO: Make Custom grid to prevent it masking the model
 local debugging = false
+local sig = '['..widget:GetInfo().name..']: '
 
 local spGetActiveCommand = Spring.GetActiveCommand
 local spGetBuildFacing   = Spring.GetBuildFacing
@@ -20,6 +21,8 @@ local spGetMouseState    = Spring.GetMouseState
 local spGetMyTeamID      = Spring.GetMyTeamID
 local spTraceScreenRay   = Spring.TraceScreenRay
 local spGetGroundHeight  = Spring.GetGroundHeight
+local spDiffTimers       = Spring.DiffTimers
+local spGetTimer         = Spring.GetTimer
 
 local glDepthTest     = gl.DepthTest
 local glPushMatrix    = gl.PushMatrix
@@ -54,6 +57,21 @@ local min   = math.min
 local clock = os.clock
 
 local UnitDefs = UnitDefs
+
+local rawdraw = false
+local autotest = 10
+
+options_path = 'Hel-K/'..widget:GetInfo().name
+options = {
+	rawdraw = {
+		name = 'Don\'t use Call List',
+		type = 'bool',
+		value = rawdraw,
+		OnChange = function(self)
+			rawdraw = self.value
+		end
+	}
+}
 
 local myPlayerID = Spring.GetMyPlayerID()
 local drawList
@@ -264,9 +282,11 @@ function widget:Update()
 		end
 	end
 	new = false
-	if drawList then
-		glDeleteList(drawList)
-		drawList = nil
+	if px then
+		if drawList then
+			glDeleteList(drawList)
+			drawList = nil
+		end
 		info.ghostReplaced = false
 		info.ghostResized = false
 		px = nil -- nil the upvalue from widget local, prevent case where next replacement is exactly the same as the last one and drawList is not remade
@@ -274,15 +294,23 @@ function widget:Update()
 end
 
 function widget:DrawBuildSquare(defID, x, z)
-	if drawList then
+	if px then
 		if select(3, spGetMouseState()) then
 			local y = spGetGroundHeight(x, z)
 			glPushMatrix()
 			glTranslate(x - px, y - py, z - pz)
-			glCallList(drawList)
+			if rawdraw then
+				Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
+			else
+				glCallList(drawList)
+			end
 			glPopMatrix()
 		else
-			glCallList(drawList)
+			if rawdraw then
+				Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
+			else
+				glCallList(drawList)
+			end
 		end
 	end
 end
@@ -292,11 +320,30 @@ function widget:DrawWorld()
 		if drawList then
 			glDeleteList(drawList)
 		end
-		drawList = glCreateList(Draw, defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
+		if not rawdraw then
+			if autotest > 0 then
+				autotest = autotest - 1
+				local timer = spGetTimer()
+				drawList = glCreateList(Draw, defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
+				if spDiffTimers(spGetTimer(), timer) > 0.025 then
+					Echo(sig .. 'Draw list creation may cause lagging, going in raw draw mode')
+					options.rawdraw.value = true
+					options.rawdraw:OnChange()
+					glDeleteList(drawList)
+					drawList = nil
+				end
+			else
+				drawList = glCreateList(Draw, defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
+			end
+		end
 		new = false
 	end
-	if drawList and not engPosX then
-		glCallList(drawList)
+	if px and not engPosX then
+		if rawdraw then
+			Draw(defID, teamID, facing, engPosX, engPosY, engPosZ,  px, py, pz, scale, gy)
+		else
+			glCallList(drawList)
+		end
 	end
 end
 
