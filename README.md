@@ -4,6 +4,8 @@ QUICK GUIDE
 
 Hel-K is now Stand Alone !
 
+Hel-K has now a ftp server ! After installation user can do ingame /helkupdate or /helkupdateforce for a clean install !
+
 It now auto disable when non Zero-K mod are detected.
 
 Create a new folder folder in your game install to receive Hel-K.
