@@ -512,7 +512,6 @@ function widget:UnitLeftLos(id, teamID, forAlly, defID)
 end
 
 local orderOwner = false
-
 function widget:UnitCommand(id, defID, teamID, cmdID, params, opts, tag, fromSynced, fromLua)
 	if debugging then
 		Echo('-- Received '..f.cmdNames[cmdID], params[1])
@@ -807,13 +806,36 @@ function widget:CommandsChanged()
 		end
 	end
 end
+local function GetClosestEnemyInCylinder(x, y, z, r)
+	local enemies = Spring.GetUnitsInCylinder(x, z, r, Spring.ENEMY_UNITS) -- NOT engine, force give all units when user is in full read 
+	local closest, minDist
+
+	for i, unitID in ipairs(enemies) do
+		local ux, uy, uz = Spring.GetUnitPosition(unitID)
+		local dist = math.diag(x - ux, z - uz)
+		if not closest or dist < minDist then
+			closest = unitID
+			minDist = dist
+		end
+	end
+	if debugging then
+		Echo('-- Deduced closest from Area Attack:', closest)
+	end
+	return closest
+end
 
 function widget:CommandNotify(cmd, params, opt)
+	local target
 	if cmd == CMD_ATTACK and params[1] and not params[2] and opt.coded == CMD_OPT_RIGHT then
+		target = params[1]
+	elseif cmd == CMD_ATTACK and #params == 4 and not opt.shift then
+		target = GetClosestEnemyInCylinder(unpack(params))
+	end
+	if target then
 		for defID, units in pairs(WG.selectionDefID or spGetSelectedUnitsSorted()) do
 			if canAttack[defID] then
 				for i, id in ipairs(units) do
-					local obj = AddAttacked(id, defID, params[1])
+					local obj = AddAttacked(id, defID, target)
 					selectedAttackers[id] = obj
 				end
 				gotAttackers = true
