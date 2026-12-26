@@ -134,8 +134,8 @@ local DEDUPE_SUFFIX = 'x '
 local MIN_HEIGHT = 50
 local MAX_HEIGHT = 2160
 local MIN_WIDTH = 300
-local MAX_LINES = 60
-local MAX_STORED_MESSAGES = 300
+local max_lines = 60
+local MAX_STORED_MESSAGES = 600
 
 local inputsize = 25
 local CONCURRENT_SOUND_GAP = 0.1 -- seconds
@@ -808,12 +808,12 @@ options = {
 		path = filter_path,
 	},
 	max_lines = {
-		name = 'Maximum Lines (1-300)',
+		name = 'Maximum Lines (1-'..MAX_STORED_MESSAGES..')',
 		type = 'number',
-		value = MAX_LINES,
+		value = max_lines,
 		min = 1, max = MAX_STORED_MESSAGES, step = 1,
 		OnChange = function(self)
-			MAX_LINES = self.value
+			max_lines = self.value
 			onOptionsChanged(self)
 		end,
 	},
@@ -1488,7 +1488,7 @@ local function AddMessage(msg, target, remake)
 			end
 		end
 	end
-	if stack.children[MAX_LINES] then
+	if stack.children[max_lines] then
 		stack:RemoveChild(stack.children[1])
 	end
 	stack:AddChild(control, false)
@@ -1585,7 +1585,7 @@ function RemakeConsole()
 	end
 	if window_console.parent then
 		local len = #consoleMessages
-		for i = math.max(1, len - MAX_LINES + 1), len do
+		for i = math.max(1, len - max_lines + 1), len do
 			AddMessage(consoleMessages[i], 'console', true )
 		end
 	end
