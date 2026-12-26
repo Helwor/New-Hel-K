@@ -186,154 +186,154 @@ do
 		'amph', 'strider', 'jump', 'spider', 'cloak', 'tank', 'veh', 'gunship', 'plane', 'shield', 'hover', 'chicken'
 	}
 	local unitClasses = {
-	    raider = {
-	        --planefighter = true,
+		raider = {
+			--planefighter = true,
 
-	        shipscout = true,
-	        shiptorpraider = true,
-	        spiderscout = true,
-	        shieldscout = true,
-	        cloakraid = true,
-	        shieldraid = true,
-	        vehraid = true,
-	        amphraid = true,
-	        vehscout = true,
-	        jumpraid = true,
-	        hoverraid = true,
-	        subraider = true,
-	        tankraid = true,
-	        gunshipraid = true,
-	        gunshipemp = true,      
-	        jumpscout = true,
-	        tankheavyraid = true,
+			shipscout = true,
+			shiptorpraider = true,
+			spiderscout = true,
+			shieldscout = true,
+			cloakraid = true,
+			shieldraid = true,
+			vehraid = true,
+			amphraid = true,
+			vehscout = true,
+			jumpraid = true,
+			hoverraid = true,
+			subraider = true,
+			tankraid = true,
+			gunshipraid = true,
+			gunshipemp = true,      
+			jumpscout = true,
+			tankheavyraid = true,
 
-	        chicken = true,
+			chicken = true,
 
-	    },
-	    skirm = {
-	        cloakskirm = true,
-	        spiderskirm = true,
-	        jumpskirm = true,
-	        shieldskirm = true,
-	        shipskirm = true,
-	        amphfloater = true,
-	        vehsupport = true,
-	        gunshipskirm = true,
-	        shieldfelon = true,
-	        hoverskirm = true,
+		},
+		skirm = {
+			cloakskirm = true,
+			spiderskirm = true,
+			jumpskirm = true,
+			shieldskirm = true,
+			shipskirm = true,
+			amphfloater = true,
+			vehsupport = true,
+			gunshipskirm = true,
+			shieldfelon = true,
+			hoverskirm = true,
 
-	        chickens = true,
-	        chicken_spidermonkey = true,
-	    },
-	    riot = {
-	        amphimpulse = true, 
-	        cloakriot = true,
-	        shieldriot = true,
-	        spiderriot = true,
-	        spideremp = true,
-	        jumpblackhole = true,
-	        vehriot = true,
-	        tankriot = true,
-	        amphriot = true,
-	        shiptorpraider = true,
-	        hoverriot = true,
-	        hoverdepthcharge = true,
-	        gunshipassault = true,
-	        shipriot = true,
-	        striderdante = true,
-	    },
-	    assault = {
-	        jumpsumo = true,
-	        cloakassault = true,
-	        spiderassault = true,
-	        tankheavyassault = true,
-	        tankassault = true,
-	        shipassault = true,
-	        amphassault = true,
-	        vehassault = true,
-	        shieldassault = true,
-	        jumpassault = true,
-	        hoverassault = true,
-	        hoverheavyraid = true,
-	        shipassault = true,
-	        --bomberprec = true,
-	        --bomberheavy = true,
-	        gunshipkrow = true,
-	        striderdetriment = true,
+			chickens = true,
+			chicken_spidermonkey = true,
+		},
+		riot = {
+			amphimpulse = true, 
+			cloakriot = true,
+			shieldriot = true,
+			spiderriot = true,
+			spideremp = true,
+			jumpblackhole = true,
+			vehriot = true,
+			tankriot = true,
+			amphriot = true,
+			shiptorpraider = true,
+			hoverriot = true,
+			hoverdepthcharge = true,
+			gunshipassault = true,
+			shipriot = true,
+			striderdante = true,
+		},
+		assault = {
+			jumpsumo = true,
+			cloakassault = true,
+			spiderassault = true,
+			tankheavyassault = true,
+			tankassault = true,
+			shipassault = true,
+			amphassault = true,
+			vehassault = true,
+			shieldassault = true,
+			jumpassault = true,
+			hoverassault = true,
+			hoverheavyraid = true,
+			shipassault = true,
+			--bomberprec = true,
+			--bomberheavy = true,
+			gunshipkrow = true,
+			striderdetriment = true,
 
-	        chickena = true,
-	    },
-	    arty = {
-	        cloakarty = true,
-	        amphsupport = true,
-	        striderarty = true,
-	        shieldarty = true,
-	        jumparty = true,
-	        veharty = true,
-	        tankarty = true,
-	        spidercrabe = true,
-	        shiparty = true,
-	        shipheavyarty = true,
-	        shipcarrier = true,
-	        hoverarty = true,
-	        gunshipheavyskirm = true,
-	        tankheavyarty = true,
-	        vehheavyarty = true,
-	    },
-	    special1 = {
-	        cloakheavyraid = true,
-	        vehcapture = true,    
-	        spiderantiheavy = true,   
-	        shieldshield = true,
-	        cloakjammer = true,
-	        --planescout = true,
-	    },
-	    special2 = {
-	        gunshiptrans = true,    
-	        shieldbomb = true,
-	        cloakbomb = true,
-	        gunshipbomb = true,
-	        jumpbomb = true,
-	        gunshipheavytrans = true,
-	        subtacmissile = true,
-	        spiderscout = true,
-	        amphtele = true,
-	        --bomberdisarm = true,
-	        striderantiheavy = true,
-	        striderscorpion = true,
-	    },
-	    special3 = {
-	        cloaksnipe = true,
-	        amphlaunch = true,
-	        --planescout = true,
-	    },
-	    aaunit = {
-	        gunshipaa = true,
-	        shieldaa = true,
-	        cloakaa = true,
-	        vehaa = true,
-	        hoveraa = true,
-	        amphaa = true,
-	        spideraa = true,
-	        jumpaa = true,
-	        tankaa = true,
-	        shipaa = true,
-	    },
-	    conunit = {
-	        amphcon = true,
-	        planecon = true,
-	        cloakcon = true,
-	        spidercon = true,
-	        jumpcon = true,
-	        tankcon = true,
-	        hovercon = true,
-	        shieldcon = true,
-	        vehcon = true,
-	        gunshipcon = true,
-	        shipcon = true,
-	        planecon = true,
-	        striderfunnelweb = true,
-	    },
+			chickena = true,
+		},
+		arty = {
+			cloakarty = true,
+			amphsupport = true,
+			striderarty = true,
+			shieldarty = true,
+			jumparty = true,
+			veharty = true,
+			tankarty = true,
+			spidercrabe = true,
+			shiparty = true,
+			shipheavyarty = true,
+			shipcarrier = true,
+			hoverarty = true,
+			gunshipheavyskirm = true,
+			tankheavyarty = true,
+			vehheavyarty = true,
+		},
+		special1 = {
+			cloakheavyraid = true,
+			vehcapture = true,    
+			spiderantiheavy = true,   
+			shieldshield = true,
+			cloakjammer = true,
+			--planescout = true,
+		},
+		special2 = {
+			gunshiptrans = true,    
+			shieldbomb = true,
+			cloakbomb = true,
+			gunshipbomb = true,
+			jumpbomb = true,
+			gunshipheavytrans = true,
+			subtacmissile = true,
+			spiderscout = true,
+			amphtele = true,
+			--bomberdisarm = true,
+			striderantiheavy = true,
+			striderscorpion = true,
+		},
+		special3 = {
+			cloaksnipe = true,
+			amphlaunch = true,
+			--planescout = true,
+		},
+		aaunit = {
+			gunshipaa = true,
+			shieldaa = true,
+			cloakaa = true,
+			vehaa = true,
+			hoveraa = true,
+			amphaa = true,
+			spideraa = true,
+			jumpaa = true,
+			tankaa = true,
+			shipaa = true,
+		},
+		conunit = {
+			amphcon = true,
+			planecon = true,
+			cloakcon = true,
+			spidercon = true,
+			jumpcon = true,
+			tankcon = true,
+			hovercon = true,
+			shieldcon = true,
+			vehcon = true,
+			gunshipcon = true,
+			shipcon = true,
+			planecon = true,
+			striderfunnelweb = true,
+		},
 
 	}
 	for className,classTable in pairs(unitClasses) do
@@ -671,7 +671,7 @@ function manager:UnitChangedOwner(unit, id, isMine)
 		return
 	end
 	if isMine == unit.isMine then
-		Throw('WONG FUNC CALL unit' .. unit.id ..'IS ALREADY ' .. (not isMine and 'NOT ' or '') .. 'MINE!')
+		Throw('WRONG FUNC CALL unit' .. unit.id ..'IS ALREADY ' .. (not isMine and 'NOT ' or '') .. 'MINE!')
 		return
 	end
 	if isMine then
@@ -699,7 +699,7 @@ function widget:UnitCommand(id, _, _, cmd, params--[[, opts, playerID,  tag, fro
 		return
 	end
 	if params[2] then -- case this is an area resurrect, we can't know right now which feature is getting rezzed
-		checkResurrect=checkResurect or {}
+		checkResurrect=checkResurrect or {}
 		checkResurrect[id]=true
 	else
 		rezedFeatures[params[1]-maxUnits]=true
@@ -752,36 +752,36 @@ function widget:UnitCommandNotify(id, cmd, params, options)
 		local target = params[1]
 		if target and target ~= id and Units[target] then
 			Units[target].isGtReclaimed=true
-	 	end
+		end
 	end
 
 end
 
 function widget:KeyPress(key,mods)
 	shift,meta = mods.shift,mods.meta
-    -- if Debug.CheckKeys(key,mods) then
-    --     return true
-    -- end
+	-- if Debug.CheckKeys(key,mods) then
+	--     return true
+	-- end
 
 	local debug = false
-    if key == 267 and mods.alt then -- 267 == KP_/
-        local id = spGetSelectedUnits()[1] or WG.PreSelection_GetUnitUnderCursor()
-        if id and Units[id] then
-        	local obj = debuggingUnit[id]
-        	if obj then
-        		obj:Delete()
-        	end
-        	local newobj = f.DebugWinInit2(widget,(Units[id].name and Units[id].name .. ' ' or '') .. 'id '..id,Units[id])
-        	newobj.win.OnHide = {
-        		function(self)
-        			newobj:Delete()
-        			debuggingUnit[id] = nil
-        		end
-        	}
-            debuggingUnit[id] = newobj
-            
-        end
-    end
+	if key == 267 and mods.alt then -- 267 == KP_/
+		local id = spGetSelectedUnits()[1] or WG.PreSelection_GetUnitUnderCursor()
+		if id and Units[id] then
+			local obj = debuggingUnit[id]
+			if obj then
+				obj:Delete()
+			end
+			local newobj = f.DebugWinInit2(widget,(Units[id].name and Units[id].name .. ' ' or '') .. 'id '..id,Units[id])
+			newobj.win.OnHide = {
+				function(self)
+					newobj:Delete()
+					debuggingUnit[id] = nil
+				end
+			}
+			debuggingUnit[id] = newobj
+			
+		end
+	end
 
 	if debug and mods.ctrl and key==118 then -- Ctrl+V
 		-- above 2 units the api_cluster_detection widget is getting crashed by gui_recv_unit_indicator
@@ -906,25 +906,25 @@ end
 
 -- Memorize Debug config over games
 function widget:SetConfigData(data)
-    -- if data.Debug then
-    --     Debug.saved = data.Debug
-    -- end
-    if data.debugProps then
-    	for k,v in pairs(debugProps) do
-    		debugProps[k] = nil
-    	end
-    	for k,v in pairs(data.debugProps) do
-    		debugProps[k] = v
-    	end
-    end
-    if data.filterProps then
-    	for k,v in pairs(filterProps) do
-    		filterProps[k] = nil
-    	end
-    	for k,v in pairs(data.filterProps) do
-    		filterProps[k] = v
-    	end
-    end
+	-- if data.Debug then
+	--     Debug.saved = data.Debug
+	-- end
+	if data.debugProps then
+		for k,v in pairs(debugProps) do
+			debugProps[k] = nil
+		end
+		for k,v in pairs(data.debugProps) do
+			debugProps[k] = v
+		end
+	end
+	if data.filterProps then
+		for k,v in pairs(filterProps) do
+			filterProps[k] = nil
+		end
+		for k,v in pairs(data.filterProps) do
+			filterProps[k] = v
+		end
+	end
 end
 function widget:GetConfigData()
 	local ret = {debugProps = debugProps, filterProps = filterProps}
@@ -977,7 +977,7 @@ do -- debugging
 		local debugProps = debugProps
 		if not showAllProps then
 			if next(filterProps) then
-				debugProps = copy(debugProps)
+				debugProps = copy({}, debugProps)
 				for k,v in pairs(debugProps) do
 					if filterProps[k] then
 						debugProps[k] = nil

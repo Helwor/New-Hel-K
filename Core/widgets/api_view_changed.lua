@@ -253,16 +253,18 @@ Cam.relDist = Cam.dist * (Cam.fov / 45)
 
 local newParams = {frame = spGetGameFrame(), pos = spGetCameraPosition(), vecs = spGetCameraVectors(), fov = spGetCameraFOV()}
 
-function widget:PlayerChanged(playerID) -- PlayerChanged also get triggered naturally when switching fullview as spectator
+local lastAllyTeam = spGetMyAllyTeamID()
+
+function widget:PlayerChanged(playerID)
 	if myPlayerID ~= playerID then
 		return
 	end
-
-	local oldfullview = fullview
 	local newfullview = HaveFullView()
-	if newfullview ~= oldfullview then
-		-- Echo('fullview has changed in PlayerChanged, now',newfullview)
+	local allyTeam = spGetMyAllyTeamID()
+	-- the visible set also changes when a spectator switches the watched allyteam
+	if newfullview ~= fullview or allyTeam ~= lastAllyTeam then
 		fullview = newfullview
+		lastAllyTeam = allyTeam
 		requestUpdate = true
 		Cam.fullview = fullview
 	end
@@ -394,8 +396,6 @@ end
 function widget:ViewResize()
 	local vsx, vsy = Spring.Orig.GetViewSizes()
 	center_x, center_y = vsx/2, vsy/2 -1
-	if HasViewChanged() then
-		WG.requestUpdateVisibleUnits = true
-		-- UpdateVisibleUnits()
-	end
+	HasViewChanged()
+	WG.requestUpdateVisibleUnits = true
 end

@@ -62,6 +62,9 @@ local function Throw(...)
 	Echo(...)
 	error(debug.traceback())
 end
+local record_history = false
+local history = {} -- unitID -> last events
+
 local allyTeamByTeam = {}
 local isFFA = Spring.Utilities.Gametype.isFFA()
 local manager
@@ -100,9 +103,6 @@ local fullview, isSpec
 
 local GetIconMidY
 
-local fullTraceBackError = true
-local DebugWidget
-local f = WG.utilFuncs
 
 
 local spIsUnitVisible = Spring.IsUnitVisible
@@ -140,12 +140,56 @@ local spIsUnitInRadar = Spring.IsUnitInRadar
 
 local ALL_UNITS       = Spring.ALL_UNITS
 
+
 local formatColumnInfolog = f.formatColumnInfolog
 
+local Record
+do
+	local tremove = table.remove
+	local getinfo = debug.getinfo
+	local concat = table.concat
+	local tostring = tostring
+	local here = getinfo(1, 'Snl').source
+	local handlersource = LUAUI_DIRNAME .. 'cawidgets.lua'
+	function Record(id, event)
+		if record_history then
+			local h = history[id]
+			if not h then
+				h = {n = 0}
+				history[id] = h
+			end
+			local lines = {}
+			h.n = h.n + 1
+			local i = h.n
+			if i > 20 then
+				tremove(h, 1)
+				i = 20
+			end
+			local located = false
+			local callin, info
+			local infos = {}
+			for i = 2, 20 do
+				local _info = getinfo(i, 'nSl')
+				if _info and _info.name then
+					if _info.source == handlersource or _info.source == here then
+						if _info.name ~= event then
+							infos[#infos + 1] = ('[s:%d] %s l:%d %s'):format(i, _info.name, _info.currentline, _info.source == handlersource and 'handler' or 'here')
+						end
+					end
+				end
+			end
+			h[i] =  ('#%d > f%d:<%s> los:%s %s'):format(h.n, currentFrame, event, tostring(spGetUnitLosState(id, spGetMyAllyTeamID(), true) or nil),  infos[1] and (' in ' .. concat(infos, ' in ')) or '')
+		end
+	end
+end
 
+local function Dump(id, ...)
+	Echo('unit', id, ...)
 
-if fullTraceBackError then
-	DebugWidget = f.DebugWidget
+	if history[id] then
+		Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+		Echo('History:\n\t\t'..table.concat(history[id], '\n\t\t'))
+	end
 end
 
 local structureDefID = {}
@@ -158,10 +202,10 @@ do
 	end
 end
 local ignoreHealthDefID = {
-  [UnitDefNames['wolverine_mine'].id] = true,
-  [UnitDefNames['shieldscout'].id] = true,
-  [UnitDefNames['jumpscout'].id] = true,
-  -- [UnitDefNames['terraunit'].id] = true,
+	[UnitDefNames['wolverine_mine'].id] = true,
+	[UnitDefNames['shieldscout'].id] = true,
+	[UnitDefNames['jumpscout'].id] = true,
+	-- [UnitDefNames['terraunit'].id] = true,
 }
 local internalKeys = {
 	id = true,
@@ -354,6 +398,7 @@ options.debugVis = {
 	desc = '/debugvis',
 	value = DEBUG_VIS,
 	OnChange = function(self)
+		Echo('debugvis is '..(self.value and 'ON' or 'OFF'))
 		DEBUG_VIS = self.value
 	end,
 	action = 'debugvis',
@@ -363,26 +408,59 @@ options.debugVis = {
 options.debugDetect = {
 	name = 'Show State changes in console',
 	type = 'bool',
-	desc = '/debugdetect',
+	desc = '/debugevent',
 	value = DEBUG_DETECT,
 	OnChange = function(self)
+		Echo('debugevent is '..(self.value and 'ON' or 'OFF'))
 		DEBUG_DETECT = self.value
 	end,
-	action = 'debugstate',
+	action = 'debugevent',
 	checkForChangeAtLoading = true,
 	dev = true,
 	-- onChangeAtLoading = true,
 
 }
+options.recordHistory = {
+	name = 'Trace unit events silently in case of bug occurring',
+	type = 'bool',
+	desc = '/debugeventhistory',
+	value = record_history,
+	OnChange = function(self)
+		Echo('debugeventhistory is '..(self.value and 'ON' or 'OFF'))
+		record_history = self.value
+	end,
+	action = 'debugeventhistory',
+	checkForChangeAtLoading = true,
+	dev = true,
+	-- onChangeAtLoading = true,
 
+}
+options.testDump = {
+	name = 'Test Dump',
+	type = 'bool',
+	desc = '/testdump',
+	value = record_history,
+	OnChange = function(self)
+		for id, unit in pairs(WG.Cam.Units) do
+			if tonumber(id) then
+				Dump(id, 'test')
+			end
+		end
+	end,
+	action = 'testdump',
+	checkForChangeAtLoading = true,
+	dev = true,
+	-- onChangeAtLoading = true,
 
+}
 local function dbgStateComment(id, event)
 	-- return  ('%-8s %-20s %-10s %s'):format(tostring(id), event, Units[id] and '<unit>' or '', INIT and '(init)' or IGNORE_INVALID and '(changed side)' or '' ) 
 	return formatColumnInfolog(
-		id, 8,
-		event, 17,
-		Units[id] and Units[id].name or '', 10,
-		INIT and '(init)' or IGNORE_INVALID and '(changed side)' or '' 
+		id,
+		8, event,
+		17,	Units[id] and Units[id].name or '',
+		10,	INIT and '(init)' or IGNORE_INVALID and '(changed side)' or '',
+		17, GetCalledLine()
 	)   
 	-- return formatColumn(
 	--  id, 45,
@@ -391,7 +469,6 @@ local function dbgStateComment(id, event)
 	--  INIT and '(init)' or IGNORE_INVALID and '(changed side)' or '' 
 	-- ) 
 end
-
 local function GetPos(self, threshold, force) -- method of unit to get its position, to be used by any widget, threshold is the frame delta acceptance
 	local pos = self.pos
 	if (force or self.isInRadar) and (
@@ -402,7 +479,6 @@ local function GetPos(self, threshold, force) -- method of unit to get its posit
 		local p1, p2, p3, p4, p5, p6 = spGetUnitPosition(self.id, true)
 		if not p1 then
 			if not DEBUGGED[self.id] then
-				Spring.PlaySoundFile(tickSound, 0.95, 'ui')
 				Echo('UNIT',self.id,self.defID, self.defID and UnitDefs[self.defID].humanName,
 				 'POS IS ASKED WHILE NOT HAVING ANY',pos[1],"=>",p1)
 				Echo('currentFrame', currentFrame)
@@ -413,13 +489,14 @@ local function GetPos(self, threshold, force) -- method of unit to get its posit
 				Echo('Created since', NOW - self.created)
 				Echo('DESTROYED IN THE PAST?',DESTROYED[self.id] and currentFrame - DESTROYED[self.id])
 				f.Page(self--[[,{all = true, content = true}--]])
-				Throw('')
+				Dump(self.id, 'No pos')
 				-- Echo('TRACE BACK')
 				-- Echo(debug.traceback())
 
 				DEBUGGED[self.id] = currentFrame
 				DEBUG_DETECT = true
 				WAIT = currentFrame + 20
+				Throw('')
 			end
 			-- error(   )
 		else
@@ -428,6 +505,40 @@ local function GetPos(self, threshold, force) -- method of unit to get its posit
 	end
 	return  pos[1], pos[2], pos[3], pos[4], pos[5], pos[6]
 end
+-- local function GetPos(self, threshold, force) -- method of unit to get its position, to be used by any widget, threshold is the frame delta acceptance
+-- 	local pos = self.pos
+-- 	if (force or self.isInRadar) and (
+-- 		threshold < 0
+-- 		or not (self.isStructure and self.isKnown) and (pos.frame or -2) < currentFrame - (threshold or 0)
+-- 	) then
+-- 		if p1 then
+-- 			pos.frame = currentFrame -- only stamp a successful read
+-- 			pos[1], pos[2], pos[3], pos[4], pos[5], pos[6] = p1, p2, p3, p4, p5, p6
+-- 		elseif not pos[1] and not DEBUGGED[self.id] then
+-- 			Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+-- 			Echo('UNIT',self.id,self.defID, self.defID and UnitDefs[self.defID].humanName,
+-- 			 'POS IS ASKED WHILE NOT HAVING ANY',pos[1],"=>",p1)
+-- 			Echo('currentFrame', currentFrame)
+-- 			Echo('isValid',spValidUnitID(self.id),'isDead', spGetUnitIsDead(self.id))
+-- 			local losState = Spring.GetUnitLosState(self.id, Spring.GetMyAllyTeamID())
+-- 			Echo('losState:', losState, losState and table.toline(losState))
+-- 			-- Echo('IS IN RADAR?', Spring.IsUnitInRadar(self.id, Spring.GetMyAllyTeamID())) -- IsUnitInRadar is broken
+-- 			Echo('Created since', NOW - self.created)
+-- 			Echo('DESTROYED IN THE PAST?',DESTROYED[self.id] and currentFrame - DESTROYED[self.id])
+-- 			f.Page(self--[[,{all = true, content = true}--]])
+-- 			Dump(self.id, 'No pos')
+-- 			Throw('')
+-- 			-- Echo('TRACE BACK')
+-- 			-- Echo(debug.traceback())
+
+-- 			DEBUGGED[self.id] = currentFrame
+-- 			DEBUG_DETECT = true
+-- 			WAIT = currentFrame + 20
+-- 			-- error(   )
+-- 		end
+-- 	end
+-- 	return  pos[1], pos[2], pos[3], pos[4], pos[5], pos[6]
+-- end
 
 -----------------------------------------
 local function CreateUnknownUnit(id, teamID)
@@ -454,7 +565,7 @@ local function CreateUnknownUnit(id, teamID)
 	local x, y, z = unit:GetPos(-1)
 	unit.create_pos = {x, y, z}
 	if not unit.pos[1] then
-		Echo('UNKNOWN UNIT ' .. id .. ' CREATED WITHOUT POS !')
+		Dump(id, 'UNKNOWN UNIT ' .. id .. ' CREATED WITHOUT POS !')
 	end
 	return unit
 end
@@ -465,7 +576,7 @@ local function CreateKnownUnit(id, teamID, defID)
 	end
 	if not debugged and not tonumber(defID) then
 		debugged = true -- never happened
-		Echo('KNOWN UNIT CREATION, DONT HAVE DEFID',defID)
+		Dump(id, 'KNOWN UNIT CREATION, DONT HAVE DEFID',defID)
 		Echo(debug.traceback())
 	end
 	local health
@@ -533,11 +644,23 @@ local function UpdateUnitDefID(unit, id, defID, teamID, isInSight)
 	if unit.defID then
 		manager:UnitDestroyed(unit, id, unit.defID, teamID)
 	end
+	if unit.defID and unit.defID ~= defID then
+		-- the ID now belongs to another unit: wipe what the previous one left behind
+		unit.isCloaked, unit.builtBy, unit.isDiscovered, unit.lastSeen = nil, nil, nil, nil
+		unit.guessed, unit.guessed2, unit.guessed3, unit.guessed4 = nil, nil, nil, nil
+		unit.shuffledPos = nil
+		unit.created = NOW
+		local struct = allStructures[id]
+		if struct and struct.defID ~= defID then
+			RemoveFromAllStructures(id)
+		end
+	end
 	unit.defID = defID
 	if not debugged and not tonumber(defID) then
 		debugged = true
 		Spring.PlaySoundFile(tickSound, 0.95, 'ui')
-		Throw('DEFID NOT A NUMBER FOR UNIT',unit.id,unit.name,unit.defID,'defID:',defID)
+		Dump('DEFID NOT A NUMBER FOR UNIT',unit.id,unit.name,unit.defID,'defID:',defID)
+		Throw('')
 	end
 	local isStructure = structureDefID[defID]
 	if isStructure then
@@ -634,13 +757,13 @@ local function UpdateAll(fullview)
 				-- updating our detected units
 				if spGetUnitIsDead(id) then -- can happen often
 					--Echo('detected just dead unit',id,' while switching side!')
-					widget:UnitDestroyed(id)
+					widget:UnitDestroyed(id, unit.defID, unit.teamID)
 				else
-					local isValid = spValidUnitID(id)
+					local isValid = spValidUnitID(id, unit.defID, unit.teamID)
 					if not isValid then
 						if fullview == 1 then -- can happen often
 							-- Echo('detected invalid unit',id,' while switching in fullview!')
-							widget:UnitDestroyed(id)
+							widget:UnitDestroyed(id, unit.defID, unit.teamID)
 						else
 							-- case: undetected, we changed side
 							UpdateAllegiance(unit, id, unit.teamID)
@@ -681,11 +804,13 @@ local function UpdateAll(fullview)
 						end
 						if isInRadar then
 							if not unit.isInRadar then
+								-- Echo('TRIGGER FAKE ENTERED RADAR', id)
 								widget:UnitEnteredRadar(id, teamID)
 							end
 							local x,_,z = unit:GetPos(-1)
 							if isInSight then
 								if not unit.isInSight then
+									-- Echo('TRIGGER FAKE ENTERED LOS', id)
 									widget:UnitEnteredLos(id, teamID)
 									-- if not ignoreHealthDefID[unit.defID] and not unit.health[1] then
 									-- 	local health = unit.health
@@ -707,12 +832,12 @@ local function UpdateAll(fullview)
 								-- As work around, we can only deduce it is a discovered building by checking its position
 								
 								if unit.isInSight then
+									-- Echo('TRIGGER FAKE LEFT LOS', id)
 									widget:UnitLeftLos(id, teamID)
 								end
 								if not isKnown then 
 									if not x then
-										Echo('no x ??',id,unit.name,unit.teamID,'pos', spGetUnitPosition(id))
-										Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+										Dump(id, 'no x ??',id,unit.name,unit.teamID,'pos', spGetUnitPosition(id))
 									end
 									local isStructure = (x%8 == 0) and (z%8 == 0)
 									-- if not isStructure it may or may not be a structure, even if it's been already registered as a srtucture, 
@@ -728,9 +853,11 @@ local function UpdateAll(fullview)
 							end
 						else
 							if unit.isInSight then
+								-- Echo('TRIGGER FAKE LEFT LOS', id)
 								widget:UnitLeftLos(id, teamID)
 							end
 							if unit.isInRadar then
+								-- Echo('TRIGGER FAKE LEFT RADAR', id)
 								widget:UnitLeftRadar(id, teamID)
 							end
 						end
@@ -744,6 +871,7 @@ local function UpdateAll(fullview)
 						unit.isKnown = isKnown
 					end
 				end
+				-- Echo('in Units::'..id, 'insight/radar', unit.isInSight, unit.isInRadar)
 			end
 		-- end
 			-- complete by creating new units
@@ -752,11 +880,11 @@ local function UpdateAll(fullview)
 				if DESTROYED[id] then
 					-- skip
 				elseif spGetUnitIsDead(id) then
-					-- Echo('detected just dead unit',id,'is unit?',Units[id], 'while getting All units') -- happens sometime
-					widget:UnitDestroyed(id)
+					-- Dump(id, 'detected just dead unit',id,'is unit?',Units[id], 'while getting All units') -- happens sometime
+					widget:UnitDestroyed(id, unit and unit.defID or spGetUnitDefID(id), unit and unit.teamID or spGetUnitTeam(id))
 				--[[elseif not spValidUnitID(id) then -- never happened
-					Echo('detected just invalid unit',id,'is unit?',Units[id], 'while getting All units')
-					widget:UnitDestroyed(id,spGetUnitTeam(id))
+					Dump(id, 'detected just invalid unit',id,'is unit?',Units[id], 'while getting All units')
+					widget:UnitDestroyed(id, unit.defID, spGetUnitTeam(id))
 				--]]
 				elseif not unit then
 					-- case: new unit that was haven't seen before
@@ -774,7 +902,7 @@ local function UpdateAll(fullview)
 							-- typed == the unit has just been out of LoS but not out of radar, we can retrieve the defID
 							isKnown = losState.typed
 							-- if not isInRadar then -- never happened
-							--  Echo('UNIT ' .. id .. ' FROM spGetAllUnits not in radar !')
+							--  Dump(id, 'UNIT ' .. id .. ' FROM spGetAllUnits not in radar !')
 							-- end
 						end
 					end
@@ -790,10 +918,12 @@ local function UpdateAll(fullview)
 							-- Units[id] = unit
 							-- manager:NewUnit(unit, id, defID, teamID)
 							-- inSight[id] = unit
+							-- Echo('TRIGGER FAKE ENTERED LOS', id)
 							widget:UnitEnteredLos(id, teamID)
 							unit = Units[id]
 						else
 							-- UPDATE ALLEGIANCE BEFORE ?
+							-- Echo('TRIGGER FAKE ENTERED RADAR', id)
 							widget:UnitEnteredRadar(id, teamID)
 							unit = Units[id]
 							if isKnown then 
@@ -805,7 +935,7 @@ local function UpdateAll(fullview)
 								if unit.isStructure then
 									local struct = allStructures[id]
 									if not struct then
-										struct = {id = id, unit = unit, teamID = toTeam, defID = defID, knownByAlly = unit.knownByAlly,  facing = unit.facing, unpack(unit.pos)}
+										struct = {id = id, unit = unit, teamID = teamID, defID = defID, knownByAlly = unit.knownByAlly,  facing = unit.facing, unpack(unit.pos)}
 										allStructures[id] = struct
 									end
 
@@ -845,7 +975,7 @@ local function UpdateAll(fullview)
 							for allyTeam in pairs(allyTeams) do
 								if allyTeam ~= unitAllyTeam then
 									if knownByAlly[allyTeam] then -- debug
-										-- Echo(unit.ud.humanName, id, 'is already noted as known by allyTeam', allyTeam)
+										-- Dump(id, unit.ud.humanName, id, 'is already noted as known by allyTeam', allyTeam)
 									end
 									-- if not knownByAlly[allyTeam] then
 										local losState = spGetUnitLosState(id, allyTeam)
@@ -957,7 +1087,7 @@ end
 function widget:UnitReverseBuilt(id, defID, teamID)
 	local unit = Units[id]
 	if unit then
-		unit.checkHealth = not ignoreHealthDefID[defID]
+		unit.checkHealth = unit.health ~= DUMMY_HEALTH
 	end
 end
 
@@ -969,13 +1099,12 @@ function widget:UnitGiven(id, defID, toTeam, fromTeam)
 
 
 	if spGetUnitIsDead(id) then
-		Echo('unit', id, 'got given but is just dead !')
-		widget:UnitDestroyed(id,toTeam)
+		Dump(id, 'unit', id, 'got given but is just dead !')
+		widget:UnitDestroyed(id,defID, toTeam)
 		return
 	elseif not spValidUnitID(id) then
-		Echo('unit ' .. id .. ' got given but is invalid !')
-		Spring.PlaySoundFile(tickSound, 0.95, 'ui')
-		widget:UnitDestroyed(id,toTeam)
+		Dump(id, 'unit ' .. id .. ' got given but is invalid !')
+		widget:UnitDestroyed(id, defID, toTeam)
 		return
 	end
 	if unit then
@@ -1072,7 +1201,7 @@ function widget:UnitGiven(id, defID, toTeam, fromTeam)
 		unit.create_pos = {x, y, z}
 		Units[id] = unit
 		manager:NewUnit(unit, id, defID, toTeam)
-		inSight[id] = isInSight and unit or nil
+		inSight[id] = unit
 
 	end
 
@@ -1087,14 +1216,14 @@ function widget:UnitTaken(id, defID, fromTeam, toTeam)
 
 	local unit = Units[id]
 	if unit then
-		-- Echo('unit',id, 'got took from team', fromTeam, 'to team', toTeam, 'was it already registered ?',unit.teamID == toTeam)
+		-- Echo('unit',id, 'got taken from team', fromTeam, 'to team', toTeam, 'was it already registered ?',unit.teamID == toTeam)
 		if unit.teamID ~= toTeam then
 			UpdateAllegiance(unit, id, toTeam)
 
 			if fullview==1 then
 				-- let the checkHealth state and isInSight (true as it should be) as it is
 				-- if not unit.isInSight then
-				-- 	Echo('problem in unit taken with unit',id, 'it should be in sight') -- never happened
+				-- 	Dump(id, 'problem in unit taken with unit',id, 'it should be in sight') -- never happened
 				-- end
 			else
 				local ignore = ignoreHealthDefID[defID]
@@ -1121,8 +1250,7 @@ function widget:UnitTaken(id, defID, fromTeam, toTeam)
 			end
 		end
 	else
-		Echo('unit',id, 'has been taken but wasnt registered !')
-		Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+		Dump(id, 'unit',id, 'has been taken but wasnt registered !')
 		local ignore = ignoreHealthDefID[defID]
 		local isInSight, isInRadar, isKnown, isStructure
 		local isStructure = structureDefID[defID]
@@ -1158,7 +1286,7 @@ function widget:UnitTaken(id, defID, fromTeam, toTeam)
 		end
 
 		isKnown = isKnown or isStructure
-		Echo('unit ' .. id ..  ' created from taken')
+		Dump(id, 'unit ' .. id ..  ' created from taken')
 
 		local facing, knownByAlly
 		if isStructure then
@@ -1169,7 +1297,6 @@ function widget:UnitTaken(id, defID, fromTeam, toTeam)
 		local unit = {
 			id = id,
 			frame = currentFrame,
-			teamID = teamID,
 			allyTeamID = allyTeamID,
 			isAllied = isAllied,
 			isMine = isMine,
@@ -1194,9 +1321,9 @@ function widget:UnitTaken(id, defID, fromTeam, toTeam)
 		unit.create_pos = {x, y, z}
 		Units[id] = unit
 		if unit.health[5] < 1 then
-			manager:UnitCreated(unit, id, defID, teamID)
+			manager:UnitCreated(unit, id, defID, toTeam)
 		else
-			manager:UnitFinished(unit, id, defID, teamID)
+			manager:UnitFinished(unit, id, defID, toTeam)
 		end
 		inSight[id] = isInSight  and unit or nil
 
@@ -1206,6 +1333,7 @@ end
 
 local done = false
 function widget:UnitCreated(id, defID, teamID, builderID) 
+	Record(id, 'UnitCreated')
 	-- with cheat globallos UnitCreated when other team is creating unit but instead, UnitEnteredLos is triggered
 	if DEBUG_DETECT then
 		Echo(dbgStateComment(id,'created'))
@@ -1285,6 +1413,7 @@ end
 function widget:UnitFinished(id, defID, teamID)
 	-- with cheat globallos UnitCreated when other team is creating unit but instead, UnitEnteredLos is triggered
 	-- Echo('unit created',id,defID,teamID)
+	Record(id, 'UnitFinished')
 	local unit = Units[id]
 	if not unit then
 		local ignore = ignoreHealthDefID[defID]
@@ -1319,7 +1448,7 @@ function widget:UnitFinished(id, defID, teamID)
 			isMine = isMine,
 			isEnemy = not isAllied and not isMine,
 			teamID = teamID,
-			allyTeamID = myAllyTeamID,
+			allyTeamID = allyTeamID,
 			isInSight = isInSight,
 			isInRadar = isInRadar,
 			health = health,
@@ -1344,6 +1473,7 @@ function widget:UnitFinished(id, defID, teamID)
 end
 
 function widget:UnitEnteredLos(id, teamID, forAllyTeam, defID)
+	Record(id, 'UnitEnteredLos')
 	-- Echo('entered Los', id, teamID, forAllyTeam, defID)
 	if DEBUG_DETECT then
 		Echo(dbgStateComment(id, 'entered los'))
@@ -1352,11 +1482,11 @@ function widget:UnitEnteredLos(id, teamID, forAllyTeam, defID)
 		return
 	elseif spGetUnitIsDead(id) then -- happens often
 		-- Echo('unit', id, 'entered LoS but is just dead AND Was registered !')
-		widget:UnitDestroyed(id, teamID)
+		widget:UnitDestroyed(id, defID, teamID)
 		return
 	elseif not spValidUnitID(id) then -- happens often
 			-- Echo('unit', id, 'entered LoS but is invalid AND Was registered !')
-		widget:UnitDestroyed(id, teamID)
+		widget:UnitDestroyed(id, defID, teamID)
 		return
 	end
 
@@ -1417,6 +1547,7 @@ function widget:UnitEnteredLos(id, teamID, forAllyTeam, defID)
 end
 local warns, MAX_WARNS = 0, 10
 function widget:UnitLeftLos(id, teamID)
+	Record(id, 'UnitLeftLos')
 	-- in spec fullview
 	-- Echo('a unit of team', teamID, 'left the LoS of ', fromAllyTeam, 'allyteam:',spGetUnitAllyTeam(id),'allied with me?',spAreTeamsAllied(myTeamID,teamID))
 	if DEBUG_DETECT then
@@ -1427,42 +1558,57 @@ function widget:UnitLeftLos(id, teamID)
 	end
 	local unit = Units[id]
 	if spGetUnitIsDead(id) then -- happens sometimes
-		if unit then
-			Echo('unit', id, 'left LoS but is just dead AND Was registered !')
-			Spring.PlaySoundFile(tickSound, 0.95, 'ui')
-			-- Units[id] = nil
-			-- inSight[id] = nil
-			-- widget:UnitDestroyed(id, teamID)
-		else
-			Echo('unit', id, 'left LoS but is just dead AND WASNT registered !')
-			Spring.PlaySoundFile(tickSound, 0.95, 'ui')
-		end
-		widget:UnitDestroyed(id, teamID)
+		-- if unit then
+		-- 	Dump(id, 'left LoS but is just dead AND Was registered !')
+		-- 	Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+		-- 	-- Units[id] = nil
+		-- 	-- inSight[id] = nil
+		-- 	-- widget:UnitDestroyed(id, teamID)
+		-- else
+		-- 	Dump(id, 'left LoS but is just dead AND WASNT registered !')
+		-- 	Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+		-- end
+		widget:UnitDestroyed(id, unit and unit.defID, teamID)
 		return
 	end
-	if not IGNORE_INVALID then --
-		if not spValidUnitID(id) then
-			if unit and unit.isStealth then
-				-- units that doesnt appear in radar (unitdef.stealth)
-				unit.isInSight = false
-				inSight[id] = nil
-				unit.checkHealth = false
-				unit.lastSeen = currentFrame
-				widget:UnitLeftRadar(id, teamID)
-				return
-			elseif warns < MAX_WARNS then
-				warns = warns + 1
-				if unit then
-					Spring.PlaySoundFile(tickSound, 0.95, 'ui')
-					Echo('unit', id, Units[id].name,  'left LoS but is invalid AND Was registered !')
-				else
-					Spring.PlaySoundFile(tickSound, 0.95, 'ui')
-					Echo('unit', id, 'left LoS but is invalid AND WASNT registered !')
-				end
-				widget:UnitDestroyed(id, teamID)
-				return
-			end
+	-- if not IGNORE_INVALID then --
+	-- 	if not spValidUnitID(id) then
+	-- 		if unit and unit.isStealth then
+	-- 			-- units that doesnt appear in radar (unitdef.stealth)
+	-- 			unit.isInSight = false
+	-- 			inSight[id] = nil
+	-- 			unit.checkHealth = false
+	-- 			unit.lastSeen = currentFrame
+	-- 			widget:UnitLeftRadar(id, teamID)
+	-- 			return
+	-- 		elseif warns < MAX_WARNS then
+	-- 			warns = warns + 1
+	-- 			if unit then
+	-- 				Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+	-- 				Dump(id, 'left LoS but is invalid AND Was registered !')
+	-- 			else
+	-- 				Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+	-- 				Dump(id, 'left LoS but is invalid AND WASNT registered !')
+	-- 			end
+	-- 			widget:UnitDestroyed(id, teamID)
+	-- 			return
+	-- 		end
+	-- 	end
+	-- end
+	if not IGNORE_INVALID and not spValidUnitID(id) then
+		-- not dead: just neither in LoS nor in radar anymore
+		if unit then
+			-- GAME BUG with unit_show_shooter freezing the radar change (PR accepted)
+			-- if not unit.isStealth then
+			-- 	Dump(id, unit.name, 'Unit is not stealth and is Invalid when leaving Los ! fullview='..tostring(fullview))
+			-- end
+			unit.isInSight = false
+			inSight[id] = nil
+			unit.checkHealth = false
+			unit.lastSeen = currentFrame
+			widget:UnitLeftRadar(id, teamID)
 		end
+		return
 	end
 
 	if fullview==1 then
@@ -1512,6 +1658,7 @@ end
 
 
 function widget:UnitEnteredRadar(id, teamID, forAllyTeam, defID)
+	Record(id, 'UnitEnteredRadar')
 	if DEBUG_DETECT then
 		Echo(dbgStateComment(id, 'entered radar'))
 	end
@@ -1560,6 +1707,7 @@ end
 
 
 function widget:UnitLeftRadar(id, teamID)
+	Record(id, 'UnitLeftRadar')
 	if DEBUG_DETECT then
 		Echo(dbgStateComment(id, 'left radar'))
 	end
@@ -1575,7 +1723,7 @@ function widget:UnitLeftRadar(id, teamID)
 	local unit = Units[id]
 	if unit then
 		if spGetUnitIsDead(id) then
-			widget:UnitDestroyed(id, teamID)
+			widget:UnitDestroyed(id, unit.defID, teamID)
 			return 
 		end
 		-- Echo(id, 'left radar' .. (INIT and ' (init)' or ''))
@@ -1630,13 +1778,17 @@ function widget:UnitDamaged(id, defID, teamID)
 	-- 	-- seems like it never happened so far
 	-- 	Echo('id',id, 'get damaged after being dead but its not the last dead! Was registered ?',Units[id])
 	-- 	Spring.PlaySoundFile(tickSound, 0.95, 'ui')
-	-- 	widget:UnitDestroyed(id, teamID)
+	-- 	widget:UnitDestroyed(id, defID, teamID)
 	-- 	return
-	elseif Units[id] then
-		if not ignoreHealthDefID[defID] then
-			Units[id].checkHealth = true
+	else
+		local unit = Units[id]
+		if unit then
+			if unit.health ~= DUMMY_HEALTH then
+				unit.checkHealth = true
+			end
+			return
 		end
-	else -- never happening
+		-- never happening
 		-- if not fullview and not spAreTeamsAllied(myTeamID,teamID) then
 		-- 	Echo('unit',id, 'is enemy damaged while not in full view !') -- never happened
 		-- end
@@ -1698,6 +1850,7 @@ function widget:UnitDamaged(id, defID, teamID)
 end
 
 function widget:UnitDestroyed(id, defID, teamID)
+	Record(id, 'UnitDestroyed')
 	-- NOTE: Destroyed can happen and still unit can leave LoS afterward 
 	-- if CHECKDEAD == id then
 	-- 	Echo('unit ', id, 'got indeed destroyed')
@@ -1707,8 +1860,7 @@ function widget:UnitDestroyed(id, defID, teamID)
 	end
 	if DESTROYED[id] then
 		if Units[id] then
-			Echo('UNIT ' .. id .. ' IS IN DESTROYED BUT UNIT STILL EXISTS')
-			Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+			Dump(id, 'UNIT ' .. id .. ' IS IN DESTROYED BUT UNIT STILL EXISTS')
 		end
 		return
 	end
@@ -1927,7 +2079,7 @@ function widget:GameFrame(f)
 					DESTROYED[id] = nil
 					lastDead = nil
 					if count == 100 then
-				 		break
+						break
 					end
 				end
 			end
@@ -1956,7 +2108,9 @@ function widget:DrawWorldPreUnit()
 				-- count = count + 1
 				local health = unit.health
 				if not health.frame then
-					error('UNIT '.. id ..' SHOULDNT CHECK HEALTH !? ' .. UnitDefs[unit.defID].humanName ..'\n' .. f.Page(unit))
+					local msg = 'UNIT '.. id ..' SHOULDNT CHECK HEALTH !? ' .. UnitDefs[unit.defID].humanName ..'\n' .. f.Page(unit)
+					Dump(id, msg)
+					Throw(msg)
 					break
 				end
 				if frame > health.frame + lagUpdate then
@@ -1972,11 +2126,10 @@ function widget:DrawWorldPreUnit()
 						health[1], health[2], health[3], health[4], health[5] = hp, maxHP, paraDamage, capture, build
 					else -- happen once every blue moon (wtf)
 						local defID = spGetUnitDefID(id)
-
 						local name = defID and UnitDefs[defID].name
 						local name2 = unit.defID and UnitDefs[unit.defID].name
-						Echo('unit',name,name2,id,'dont have health ! is dead?',spGetUnitIsDead(id),'is valid?',spValidUnitID(id),'registered health?',health and health[1],'is allied?',unit.isAllied)
-						Spring.PlaySoundFile(tickSound, 0.95, 'ui')
+						local msg = tostring(name) .. ' ' .. tostring(name2) ..' dont have health ! is dead? ' .. tostring(spGetUnitIsDead(id)) .. 'is valid? ' .. tostring(spValidUnitID(id)) ..' registered health? '.. tostring(health and health[1]) .. ' is allied? '..tostring(unit.isAllied)
+						Dump(id, msg)
 						unit.checkHealth = false
 						widget:UnitDestroyed(id, defID, unit.teamID)
 					end
@@ -2097,8 +2250,7 @@ function widget:DrawScreen()
 		if not unit.isInRadar then
 			_,_,_,x,y,z = unpack(unit.pos)
 			if not x then
-				Spring.PlaySoundFile(tickSound, 0.95, 'ui')
-				Echo('unit',id,unit.defID, unit.name or unit.defID and UnitDefs[unit.defID].humanName or 'no_name',"out of radar and doesnt get any pos !",'valid',spValidUnitID(id),'dead', spGetUnitIsDead(id), 'created since',NOW - unit.created)
+				Dump(id, 'unit',id,unit.defID, unit.name or unit.defID and UnitDefs[unit.defID].humanName or 'no_name',"out of radar and doesnt get any pos !",'valid',spValidUnitID(id),'dead', spGetUnitIsDead(id), 'created since',NOW - unit.created)
 				f.Page(unit, {all = true, content = true})
 				error()
 			end
@@ -2107,7 +2259,7 @@ function widget:DrawScreen()
 
 			_,_,_,x,y,z = unit:GetPos(1,true)
 			-- if not x then
-			-- 	-- Echo('unit',id,unit.defID, unit.name or unit.defID and UnitDefs[unit.defID].humanName or 'no_name',"is marked as inRadar but is not",'valid',spValidUnitID(id),'dead', spGetUnitIsDead(id), 'created since',NOW - unit.created,'pos',unpack(unit.pos))
+			-- 	-- Dump(id, 'unit',id,unit.defID, unit.name or unit.defID and UnitDefs[unit.defID].humanName or 'no_name',"is marked as inRadar but is not",'valid',spValidUnitID(id),'dead', spGetUnitIsDead(id), 'created since',NOW - unit.created,'pos',unpack(unit.pos))
 			-- 	-- local losState = spGetUnitLosState(unit.id, fullview ~= 1 and myAllyTeamID or nil)
 			-- 	-- Echo('losState', losState, losState and losState.radar)
 			-- 	-- Echo('IsUnitInRadar', Spring.IsUnitInRadar(unit.id))
@@ -2121,9 +2273,10 @@ function widget:DrawScreen()
 		end
 		local defID = unit.defID or 0
 		if x then
-			local gy = spGetGroundHeight(x,z)
-			local distFromCam = ( (cx-x)^2 + (cy-y)^2 + (cz-z)^2 ) ^ 0.5
-			y = WG.GetIconMidY(defID, y, gy, distFromCam)
+			-- local gy = spGetGroundHeight(x,z)
+			-- local distFromCam = ( (cx-x)^2 + (cy-y)^2 + (cz-z)^2 ) ^ 0.5
+			-- y = WG.GetIconMidY(defID, y, gy, distFromCam)
+			y = WG.GetIconWorldMid(defID, x, y, z)
 			x,y = spWorldToScreenCoords(x,y,z)
 			if wrong then
 				glColor(viscolor.wrong)
@@ -2167,9 +2320,9 @@ function widget:DrawScreen()
 	-- end
 end
 
-
-
-
-if fullTraceBackError then
-	f.DebugWidget(widget)
+function widget:Shutdown()
+	Echo('> API Unit Handler is down: unit database is no longer updated')
 end
+
+
+f.DebugWidget(widget)

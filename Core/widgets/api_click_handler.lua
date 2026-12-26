@@ -30,7 +30,6 @@ options.debug_state = {
 	end,
 	dev = true,
 	action = 'dbgkeymouse',
-	dev = true,
 }
 options.capture = {
 	name = 'Shift detection',

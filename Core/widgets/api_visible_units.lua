@@ -78,6 +78,7 @@ options.useMethod = {
 		elseif self.value == 'new' then
 			UpdateVisibleUnits = NewUpdateVisibleUnits2
 		end
+		WG.UpdateVisibleUnits = UpdateVisibleUnits
 	end,
 	dev = true,
 }
