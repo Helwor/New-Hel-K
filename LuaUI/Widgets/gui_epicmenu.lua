@@ -6,6 +6,7 @@ Implementations:
 		-- pre and post processing the table can be added function .preTReatment and function .postTreatment
 		-- .noRemove key will prevent user from removing hardcoded keys of table during game time
 		-- table can be opened/closed via action
+		access via option.table_editer
 	- add key option 'alwaysOnChange' to apply user's OnChange function even if value hasn't changed
 	- add key option 'onChangeAtLoading' to apply OnChange function before widget Initialization 
 		, (fixed now?) but EPIC MENU must be already present before the widget get loaded to catch it
@@ -1868,27 +1869,26 @@ local function AddOption(path, option, wname, options, alphabetical ) --Note: th
 			end
 		end
 	elseif option.type == 'table' then
-		local setPropWindow
-		local saveValue = function(value)
+		local SaveFunc = function(value)
 			option.value = value
 			userOnChange(option)
 		end
 		controlfunc = function(self, fromAction)
 			if self and self.classname == 'button' or fromAction then
 				-- dont trigger if OnChange has been called by other mean through epic menu
-				if setPropWindow and not setPropWindow.disposed then
-					setPropWindow:Dispose()
-					setPropWindow = nil
+				if option.table_editer and not option.table_editer.disposed then
+					option.table_editer:Dispose()
+					option.table_editer = nil
 				else
 					if CreateWindowTableEditer then
-						setPropWindow = CreateWindowTableEditer(option.value, option.name, saveValue, option.preTreatment, option.postTreatment, option.extraButton, option.isCheckboxList, option.readOnly)
+						option.table_editer = CreateWindowTableEditer(option.value, option.name, SaveFunc, option.preTreatment, option.postTreatment, option.extraButton, option.isCheckboxList, option.readOnly)
 					end
 				end
-			elseif setPropWindow and self == option then
+			elseif option.table_editer and self == option then
 				-- else if window is up, refresh it
-				setPropWindow:Dispose()
+				option.table_editer:Dispose()
 				userOnChange(option)
-				setPropWindow = CreateWindowTableEditer(option.value, option.name, saveValue, option.preTreatment, option.postTreatment, option.extraButton, option.isCheckboxList, option.readOnly)
+				option.table_editer = CreateWindowTableEditer(option.value, option.name, SaveFunc, option.preTreatment, option.postTreatment, option.extraButton, option.isCheckboxList, option.readOnly)
 			end
 
 		end
@@ -2124,6 +2124,14 @@ local function IntegrateWidget(w, addoptions, index)
 		PreIntegrateWidget(w, true)
 	end
 	if not addoptions then
+		for k, option in pairs(w.options) do
+			if option.type == 'table' then
+				local table_editer = option.table_editer
+				if table_editer and not table_editer.disposed then
+					table_editer:Dispose()
+				end
+			end
+		end
 		installed[w] = nil
 		preintegrated[w] = nil
 	elseif installed[w] then
@@ -2187,6 +2195,8 @@ local function IntegrateWidget(w, addoptions, index)
 						t[k] = v
 					end
 					option.default = t
+				else
+					Spring.Log(widget:GetInfo().name, LOG.ERROR,  '<EPIC Menu> Error in loading custom widget settings in ' .. wname .. ', option', k, "option type 'table', value is not a table." )
 				end
 			elseif option.springsetting and not option.value then
 				local setting = allSettings[option.springsetting]
@@ -4801,6 +4811,9 @@ function widget:Initialize()
 		else
 			Echo(sig .. 'Couldn\'t set option, no option found !', wname, path, pathoptions[path], key, value)
 		end
+	end
+	WG.SetOptionDirIcon = function(path, icon)
+		-- TODO
 	end
 	WG.InitializeTranslation (LanguageChanged, GetInfo().name)
 end
