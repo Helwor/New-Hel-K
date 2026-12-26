@@ -280,7 +280,7 @@ do
 
 	checkFuncs.StockpileReloadGadget = function(defID, unitID)
 		local numStockpiled, numStockpileQued, stockpileBuild = spGetUnitStockpile(unitID)
-		if numStockpiled >= 1 then
+		if (numStockpiled or 0) >= 1 then
 			return numStockpiled, numStockpiled
 		end
 		return spGetUnitRulesParam(unitID, "gadgetStockpile") or 0
@@ -1083,13 +1083,12 @@ local function ApplyColor(id, defID, blink, statusColor, healthColor)
 	end
 
 	local _,gy,_,x,y,z = unit:GetPos(0, true)
-	gy = spGetGroundHeight(x, z)
 	if not x then
 		return
 	end
 
 	if useFinePos then
-		y = GetIconWorldMid(defID, x, y, z, gy)
+		y = GetIconWorldMid(defID, x, y, z)
 	end
 
 	local mx,my = spWorldToScreenCoords(x,y,z)
@@ -1101,15 +1100,17 @@ local function ApplyColor(id, defID, blink, statusColor, healthColor)
 		symbolStatus:Draw(mx, my, statusColor, alphaStatus)
 	end
 end
-local test = false
-local period = 8
+
 local function DrawUnit(id, unit, blink)
-	local _,gy,_,x,y,z = unit:GetPos(0, true)
-	gy = spGetGroundHeight(x, z)
-	local switch = false
-	if test then
-		switch = os.clock()%period > period/2
+	local _,_,_,x,y,z = unit:GetPos(0, true)
+	local _,_,_, rx, ry, rz = spGetUnitPosition(id, true)
+	if not warned and diag(x - rx, z - rz) > 16 then
+		local msg = sig..'[WARN] something wrong with unit:GetPos() giving wrong pos !'
+		Echo(msg)
+		Echo(' > ' .. msg)
+		warned = true
 	end
+	-- gy = spGetGroundHeight(x, z)
 	if x then
 		local info = unit.info
 		local statusColor, healthColor, prioColor, reloadColor, ammoColor, stockpile, alphaStatus, allySelColor
@@ -1117,7 +1118,7 @@ local function DrawUnit(id, unit, blink)
 		local isIcon = onlyOnIcons or VisibleIcons[id]
 		if isIcon then
 			if useFinePos then
-				y = GetIconWorldMid(unit.defID, x, y, z, gy)
+				y = GetIconWorldMid(unit.defID, x, y, z)
 			end
 		end
 		local mx,my = spWorldToScreenCoords(x,y,z)
@@ -1745,7 +1746,6 @@ local function InitGL()
 				local w, h = self.hw, self.hh
 				w, h = w * scale, h * scale
 				glTexRect(x - w, y - h, x + w, y + h, self.u1, self.v1, self.u2, self.v2)
-				-- TODO Delete individual textures once tests are not needed
 			end
 		elseif GetListCentered then
 			obj.list = GetListCentered(obj.str)
