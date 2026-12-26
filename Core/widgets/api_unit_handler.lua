@@ -460,7 +460,7 @@ local function dbgStateComment(id, event)
 		8, event,
 		17,	Units[id] and Units[id].name or '',
 		10,	INIT and '(init)' or IGNORE_INVALID and '(changed side)' or '',
-		17, GetCalledLine()
+		17, (GetCalledLine())
 	)   
 	-- return formatColumn(
 	--  id, 45,
