@@ -3012,7 +3012,7 @@ do
 
 		currentCombo.raw[key] = true
 		local isCtrlGroup
-		if key~= longPress.key then
+		if key ~= longPress.key then
 			local now = osclock()
 			g.lastKey = key
 			g.lastPress = now
