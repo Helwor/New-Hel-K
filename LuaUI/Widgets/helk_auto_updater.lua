@@ -25,7 +25,7 @@ local LAUNCHER_PATH = 'LuaUI/Widgets/-helk_launcher.lua'
 local LAUNCHER_PATH_SRC = HELK_DIR..'-helk_launcher.lua'
 
 
-   -- same list as the Python uploader
+-- same list as the Python uploader
 local EXTS = {lua = true, glsl = true, txt = true, png = true, jpg = true, jpeg = true, jpe = true, tif = true, tiff = true, bat = true, sh = true, md = true}
 local EXTS_LF = {lua = true, glsl = true, txt = true, md = true, sh = true}   -- only these get CRLF -> LF
 local NO_EXT_FILES = {LICENSE = true}
@@ -92,6 +92,7 @@ local function DeleteFiles() end
 local function VerifySignature() end
 
 options_path = 'Hel-K/'..widget:GetInfo().name
+
 options = {
 	update = {
 		name = 'Update Hel-K',
@@ -1324,7 +1325,7 @@ do
 	local timer
 	local alltime = 0
 	local yieldcount = 0
-	local function YieldIfLong(rsaDone)
+	local function YieldIfLong()
 		local time = spDiffTimers(spGetTimer(), timer)
 		if time > 0.01 then
 			alltime = alltime + time
