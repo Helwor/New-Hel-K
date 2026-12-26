@@ -29,7 +29,7 @@ local spValidUnitID         = Spring.ValidUnitID
 local spGetUnitIsDead       = Spring.GetUnitIsDead
 local spGetMiniMapFlipped   = Spring.Utilities.IsMinimapFlipped
 
-local Spring, gl, math = Spring, gl, math -- lazy speedups TODO better
+local Spring, gl, math, Game = Spring, gl, math, Game -- lazy speedups TODO better
 
 local ICON_DIST_MULT = 750 -- multiplier of the squared distance to guess if engine will draw icon
 
@@ -105,6 +105,7 @@ local seenBy = {} -- unitID -> set of ally teams that saw it in LOS (the engine'
 local defCache = {}
 local teamCache = {}
 local ghostPos = {}
+local deadGhost = {} -- unit is gone, but at least one ally team still remembers the building
 local selectedUnits = {}
 local hiddenByGame = {} -- units in LOS that the game set to no draw and no minimap; checked every frame
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
@@ -506,9 +507,13 @@ local function MarkSeen(unitID, allyTeam)
 	seen[allyTeam] = true
 end
 
-local function ForgetSeen(unitID)
-	if seenBy[unitID] then
-		seenBy[unitID][myAllyTeam] = nil
+local function ForgetSeen(unitID, allyTeam)
+	local seen = seenBy[unitID]
+	if seen then
+		seen[allyTeam or myAllyTeam] = nil
+		if not next(seen) then
+			seenBy[unitID] = nil
+		end
 	end
 end
 
@@ -526,6 +531,9 @@ local function IsReadable(unitID)
 end
 
 local function WantedKind(unitID, unitDefID)
+	if deadGhost[unitID] then
+		return (not fullView and IsKnownGhost(unitID)) and KIND_GHOST or KIND_HIDDEN
+	end
 	if IsReadable(unitID) then
 		return KIND_LOS
 	end
@@ -563,7 +571,6 @@ local function UploadSlot(slot)
 		kindOf[slot] = KIND_HIDDEN
 		inst[o + 12] = KIND_HIDDEN
 		tombstones = tombstones + 1
-		dying[unitID] = nil
 	end
 	instanceVBO:Upload(inst, nil, slot - 1, o + 1, o + STEP)
 	if kindOf[slot] == KIND_LOS then
@@ -723,9 +730,16 @@ local function Compact()
 	end
 end
 
-
+local function Purge(unitID)
+	SwapRemove(unitID)
+	dying[unitID], deadGhost[unitID], seenBy[unitID], ghostPos[unitID] = nil, nil, nil, nil
+	radiusCache[unitID], defCache[unitID], teamCache[unitID], liveHiddenIcon[unitID] = nil, nil, nil, nil
+end
 
 local function RefreshUnit(unitID)
+	if deadGhost[unitID] and spGetUnitIsDead(unitID) == false then
+		Purge(unitID)
+	end
 	local unitDefID = spGetUnitDefID(unitID)
 	if hiddenDefs[unitDefID or -1] then
 		return
@@ -733,7 +747,7 @@ local function RefreshUnit(unitID)
 	local kind = WantedKind(unitID, unitDefID)
 	local slot = slotOf[unitID]
 	if not slot then
-		if kind == KIND_HIDDEN or kind == KIND_GHOST or count >= MAX_SLOTS then
+		if kind == KIND_HIDDEN or count >= MAX_SLOTS then
 			return
 		end
 		count = count + 1
@@ -752,17 +766,50 @@ local function RefreshUnit(unitID)
 	end
 end
 
+local function Settle(unitID)
+	if Game.ghostedBuildings and seenBy[unitID] and ghostPos[unitID] then
+		deadGhost[unitID] = true
+		RefreshUnit(unitID)
+	else
+		Purge(unitID)
+	end
+end
+
+local function Bury(unitID)
+	dying[unitID], liveHiddenIcon[unitID] = nil, nil
+	local g, seen, team = ghostPos[unitID], seenBy[unitID], teamCache[unitID]
+	if g and seen then
+		local ownAllyTeam = team and select(6, Spring.GetTeamInfo(team, false))
+		for allyTeam in pairs(seen) do
+			local canCheck = fullView or allyTeam == myAllyTeam
+			if allyTeam == ownAllyTeam or (canCheck and spIsPosInLos(g[1], g[2], g[3], allyTeam)) then
+				ForgetSeen(unitID, allyTeam)
+			end
+		end
+	end
+	Settle(unitID)
+end
+
+
 local function RefreshAll()
 	local _, specFullView = spGetSpectatingState()
 	fullView = specFullView
 	myAllyTeam = spGetMyAllyTeamID()
 	myTeam = spGetMyTeamID()
 	for slot = 1, count do
-		RefreshUnit(slotUnit[slot])
+		local unitID = slotUnit[slot]
+		if unitID then
+			RefreshUnit(unitID)
+		end
 	end
 	local units = Spring.GetAllUnits()
 	for i = 1, #units do
 		local unitID = units[i]
+		if not slotOf[unitID] then
+			RefreshUnit(unitID)
+		end
+	end
+	for unitID in pairs(ghostPos) do
 		if not slotOf[unitID] then
 			RefreshUnit(unitID)
 		end
@@ -816,6 +863,7 @@ local function RefreshOffsets()
 		end
 	end
 end
+local checkList, NONE = {}, {} -- reused to avoid garbage; NONE must stay empty
 
 local function CheckGhosts()
 	ghostCheck = ghostCheck + 1
@@ -823,13 +871,20 @@ local function CheckGhosts()
 		return
 	end
 	ghostCheck = 0
-	for unitID in pairs(ghosts) do
-		local g = ghostPos[unitID]
-		if spIsPosInLos(g[1], g[2], g[3], myAllyTeam) then -- the building died out of sight
-			ForgetSeen(unitID)
-			ghostPos[unitID] = nil
-			liveHiddenIcon[unitID] = nil
-			RefreshUnit(unitID)
+	for unitID in pairs(ghosts) do checkList[unitID] = true end
+	for unitID in pairs(deadGhost) do checkList[unitID] = true end
+	for unitID in pairs(checkList) do
+		checkList[unitID] = nil
+		local g, died = ghostPos[unitID], false
+		for allyTeam in pairs(seenBy[unitID] or NONE) do
+			local canCheck = allyTeam == myAllyTeam or (fullView and deadGhost[unitID])
+			if canCheck and spIsPosInLos(g[1], g[2], g[3], allyTeam) then
+				ForgetSeen(unitID, allyTeam)
+				died = true
+			end
+		end
+		if died then
+			Settle(unitID)
 		end
 	end
 end
@@ -851,16 +906,14 @@ local function UpdatePositions()
 			lost[#lost + 1] = radarUnit[i]
 		end
 	end
-	for unitID in pairs(dying) do
-		if not spGetUnitDefID(unitID) then
-			lost = lost or {}
-			lost[#lost + 1] = unitID
-		end
-	end
 	if lost then
 		for i = 1, #lost do
-			dying[lost[i]] = nil
 			RefreshUnit(lost[i])
+		end
+	end
+	for unitID in pairs(dying) do
+		if not spGetUnitDefID(unitID) then
+			Bury(unitID)
 		end
 	end
 	if radarCount > 0 then
@@ -1007,21 +1060,13 @@ function widget:UnitCreated(unitID)
 end
 
 function widget:RenderUnitDestroyed(unitID)
-	SwapRemove(unitID)
-	dying[unitID] = nil
-	seenBy[unitID] = nil
-	radiusCache[unitID] = nil
-	defCache[unitID] = nil
-	teamCache[unitID] = nil
-	ghostPos[unitID] = nil
-	liveHiddenIcon[unitID] = nil
+	Bury(unitID)
 end
 
 function widget:UnitDestroyed(unitID)
 	if slotOf[unitID] and not IsReadable(unitID) then -- no RenderUnitDestroyed for this unit: watch until it is gone
 		dying[unitID] = true
 		ForgetSeen(unitID)
-		ghostPos[unitID] = nil
 	end
 end
 
@@ -1065,8 +1110,7 @@ function widget:UnitLeftRadar(unitID, unitTeam, allyTeam)
 	local los = spGetUnitLosState(unitID, myAllyTeam, true)
 	if los and math.floor(los / LOS_INRADAR) % 2 == 1 then -- still in radar: the Widget Events gadget reports a death
 		ForgetSeen(unitID)
-		ghostPos[unitID] = nil
-		liveHiddenIcon[unitID] = nil
+		dying[unitID] = true
 	end
 	RefreshUnit(unitID)
 end
