@@ -25,14 +25,22 @@ local Echo = Spring.Echo
 
 local spGetConfigInt = Spring.GetConfigInt
 local spSetConfigInt = Spring.SetConfigInt
+local spGetConfigFloat = Spring.GetConfigFloat
+local spSetConfigFloat = Spring.SetConfigFloat
 local spGetCameraState = Spring.GetCameraState
 local spSetCameraState = Spring.SetCameraState
 local spSendCommands = Spring.SendCommands
 local spGetGroundHeight = Spring.GetGroundHeight
-local spGetViewGeometry = Spring.GetViewGeometry
 local spOrigGetViewGeometry = Spring.Orig.GetViewGeometry
 local spTraceScreenRay = Spring.TraceScreenRay
 local spForceTesselationUpdate = Spring.ForceTesselationUpdate
+
+local diag = math.diag
+local tan = math.tan
+local PI = math.pi
+local HALFPI = PI/2
+local RADperDEGREE = PI/180
+
 local COFCName = 'Combo Overhead/Free Camera (experimental)'
 local Cam = WG.Cam
 local COFC
@@ -56,14 +64,7 @@ end
 
 local AdaptDist -- adapt distance from cam pos to center view when changing FOV, in order to not feel the change of distance
 do
-	local spTraceScreenRay = Spring.TraceScreenRay
 	-- local spGetCameraFOV = Spring.GetCameraFOV
-	local spGetViewGeometry = Spring.GetViewGeometry
-	local spSetCameraState = Spring.SetCameraState
-	local PI = math.pi
-	local HALFPI = PI/2
-	local RADperDEGREE = PI/180
-	local tan = math.tan
 
 	-- cs.relHeight = height
 	-- height = height * (45/cs.fov)
@@ -90,7 +91,7 @@ do
 			if not pos then
 				return
 			end
-			local dist = ((cs.px-pos[1])^2 + (cs.py-pos[2])^2 + (cs.pz-pos[3])^2)^0.5
+			local dist = diag(cs.px - pos[1], cs.py - pos[2], cs.pz - pos[3])
 			-- ensure cs got the correct direction -- (COFC might be the culprit here)
 			cs.dx,cs.dy,cs.dz = 
 				(pos[1]-cs.px) / dist,
@@ -164,22 +165,18 @@ local spDiffTimers = Spring.DiffTimers
 
 
 
-local baseDistIcon = Spring.GetConfigInt("UnitIconDist", 130) -- base before applying the fov (45 by default)
+local baseDistIcon = spGetConfigInt("UnitIconDist", 130) -- base before applying the fov (45 by default)
 --------------------------------------------------------------------------------
 ----------------------------Configuration---------------------------------------
 
 local DetectAndRefreshPanel
 
-
-local PI = math.pi
-local HALFPI = PI/2
-local RADperDEGREE = PI/180
-local tan = math.tan
 local function GetFovFactor(fov)
 	local currentFOVhalfRad = (fov/2) * RADperDEGREE
 	local fovFactor = tan(currentFOVhalfRad) * (45 / fov)
 	return fovFactor
 end
+
 
 
 options_path = ''
@@ -191,6 +188,7 @@ options_order = {
 	'draw_sky',
 	'water',
 	'dist_icon',
+	'ghost_dim',
 	'feature_dist',
 	'fovpow',
 	'fov',
@@ -255,10 +253,10 @@ options.lbl_collapse = {
 options.mapshading = {
 	name = 'Map Shading',
 	type = 'bool',
-	value = Spring.GetConfigInt('AdvMapShading', 1),
+	value = spGetConfigInt('AdvMapShading', 1),
 	OnChange = function(self)
 		Spring.SendCommands('AdvMapShading ' .. (self.value and 1 or 0))
-		Spring.GetConfigInt('AdvMapShading', self.value and 1 or 0)
+		spGetConfigInt('AdvMapShading', self.value and 1 or 0)
 	end,
 	hidden = true, -- collapsable
 	alwaysOnChange = true,
@@ -268,10 +266,10 @@ options.decals = {
 	name = 'Draw Decals',
 	type = 'bool',
 	desc = 'Ground decals, foot prints etc, removing it help fps',
-	value = Spring.GetConfigInt('GroundDecals', 1),
+	value = spGetConfigInt('GroundDecals', 1),
 	OnChange = function(self)
 		Spring.SendCommands('GroundDecals ' .. (self.value and 1 or 0))
-		Spring.GetConfigInt('GroundDecals', self.value and 1 or 0)
+		spGetConfigInt('GroundDecals', self.value and 1 or 0)
 	end,
 	alwaysOnChange = true,
 	hidden = true, -- collapsable
@@ -293,10 +291,10 @@ options.water = {
 	desc = 'Impact fps, corresponding engine command is /water [0-4]',
 	type = 'number',
 	min = 0, max = 4, step = 1,
-	value = Spring.GetConfigInt('Water', 0),
+	value = spGetConfigInt('Water', 0),
 	OnChange = function(self)
 		Spring.SendCommands('Water ' .. self.value)
-		Spring.SetConfigInt('Water', self.value)
+		spSetConfigInt('Water', self.value)
 	end,
 	alwaysOnChange = true,
 	tooltipFunction = function(self)
@@ -408,6 +406,21 @@ options.map_detail = {
 		noHotkey = true,
 		hidden = true, -- collapsable
 	}
+
+options.ghost_dim = {
+	name = 'Ghost Icon Dimming',
+	desc = 'Spring Setting: darken ghost building icons\nApplied on Minimap or with mode IconsAsUI enabled (/IconsAsUI 1)\nSee widget "Far Icon Scale"\nValue of 0 deactivate Ghost building icons',
+	type = "number",
+	update_on_the_fly = true,
+	value = spGetConfigFloat('UnitGhostIconsDimming', 0.8),
+	min = 0, max = 1, step = 0.01,
+	OnChange = function(self)
+		spSetConfigFloat('UnitGhostIconsDimming', self.value)
+	end,
+	noHotkey = true,
+	hidden = true, -- collapsable
+}
+
 options.shadows = {
 		name = 'Shadows',
 		-- must be updated/update into the code, must adapt to FOV change
@@ -449,6 +462,7 @@ options.shadows = {
 		end,
 		hidden = true, -- collapsable
 	}
+
 options.fov = {
 		name = 'Field Of View',
 		type = "number",
@@ -554,10 +568,10 @@ options.hardware_cursor = {
 	-- must be updated/update into the code, must adapt to FOV change
 	desc = 'Use OS cursor reactivity',
 	type = 'bool',
-	value = Spring.GetConfigInt("DrawSky", 1) == 1,
+	value = spGetConfigInt("DrawSky", 1) == 1,
 	OnChange = function(self)
 		Spring.SendCommands('HardwareCursor ' .. (self.value and 1 or 0))
-		Spring.SetConfigInt('HardwareCursor', self.value and 1 or 0)
+		spSetConfigInt('HardwareCursor', self.value and 1 or 0)
 	end,
 	alwaysOnChange = true, -- work around to force it, for some reason you have to reapply it every game to keep it active (maybe chobby resets it).
 	hidden = true, -- collapsable	
@@ -641,7 +655,7 @@ options.gctimemult = {
 		name = 'GC Time Mult',
 		desc = 'Time Mult Between Cycle',
 		type = "number",
-		value = Spring.GetConfigFloat('LuaGarbageCollectionRunTimeMult'),
+		value = spGetConfigFloat('LuaGarbageCollectionRunTimeMult'),
 		min = 1,
 		max = 5,
 		step = 0.1,
@@ -652,7 +666,7 @@ options.gctimemult = {
 		-- 	return (self.value == 0 and '1/frame' or '30/sec')
 		-- end,
 		OnChange = function(self)
-			Spring.SetConfigFloat('LuaGarbageCollectionRunTimeMult', self.value)
+			spSetConfigFloat('LuaGarbageCollectionRunTimeMult', self.value)
 			spSendCommands('LuaGarbageCollectionRunTimeMult '.. self.value)
 		end,
 		hidden = true,
@@ -661,7 +675,7 @@ options.gcloadmult = {
 		name = 'GC Load Mult',
 		desc = 'Memory threshold multiplier that will trigger Garbage Collection',
 		type = "number",
-		value = Spring.GetConfigFloat('LuaGarbageCollectionMemLoadMult'),
+		value = spGetConfigFloat('LuaGarbageCollectionMemLoadMult'),
 		min = 1,
 		max = 10,
 		step = 0.1,
@@ -672,7 +686,7 @@ options.gcloadmult = {
 		-- 	return (self.value == 0 and '1/frame' or '30/sec')
 		-- end,
 		OnChange = function(self)
-			Spring.SetConfigFloat('LuaGarbageCollectionMemLoadMult', self.value)
+			spSetConfigFloat('LuaGarbageCollectionMemLoadMult', self.value)
 			spSendCommands('LuaGarbageCollectionMemLoadMult '.. self.value)
 		end,
 		hidden = true,
@@ -690,7 +704,7 @@ options.min_draw_fps = {
 		everyMode = true,
 		OnChange = function(self)
 			Spring.SendCommands('mindrawfps ' .. self.value)
-			Spring.SetConfigInt('MinDrawFPS', self.value)
+			spSetConfigInt('MinDrawFPS', self.value)
 		end,
 		hidden = true,
 }
@@ -706,8 +720,8 @@ options.min_sim_draw_balance = {
 		simpleMode = true,
 		everyMode = true,
 		OnChange = function(self)
-			Spring.SetConfigInt('MinSimDrawBalance', self.value)
-			Spring.SetConfigFloat('MinSimDrawBalance', self.value)
+			spSetConfigInt('MinSimDrawBalance', self.value)
+			spSetConfigFloat('MinSimDrawBalance', self.value)
 		end,
 		hidden = true,
 }
