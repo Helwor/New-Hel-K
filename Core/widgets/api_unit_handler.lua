@@ -302,9 +302,10 @@ local function UpdateStructureDiscovered()
 	-- end
 	-- local oldStructureDiscovered = structureDiscovered
 	structureDiscovered = structDiscoveredByAllyTeams[myAllyTeamID]
-
+	-- Echo('update structures', '#structureDiscovered', table.size(structureDiscovered))
 	for id, unit in pairs(Units) do
 		if unit.isStructure then
+			-- Echo('in Units', id, structureDiscovered[id])
 			if not structureDiscovered[id] then
 				local struct = allStructures[id] 
 				if not struct or struct.defID == unit.defID then
@@ -324,6 +325,7 @@ local function UpdateStructureDiscovered()
 	end
 	for id, struct in pairs(structureDiscovered) do
 		local unit = Units[id]
+		-- Echo('in structureDiscovered', id, unit)
 		if unit and struct.defID == unit.defID then
 			unit.isDiscovered = true
 			local pos = unit.pos
@@ -1046,7 +1048,7 @@ function widget:PlayerChanged(playerID)
 	if changingSide then
 		UpdateStructureDiscovered()
 	end
-
+	-- Echo(1, '#structureDiscovered', table.size(structureDiscovered))
 	-- local changingSide = not spAreTeamsAllied(myNewTeamID, myTeamID)
 	-- Echo(myTeamID,myNewTeamID,'CHANGED SIDE',changedSide)
 
@@ -1055,6 +1057,7 @@ function widget:PlayerChanged(playerID)
 		-- Echo('updating all')
 		IGNORE_INVALID = true
 		UpdateAll(newfullview, changingSide)
+		-- Echo(2, '#structureDiscovered', table.size(structureDiscovered))
 		IGNORE_INVALID = false
 	elseif changingTeam then
 		
@@ -1902,6 +1905,7 @@ function widget:UnitDestroyed(id, defID, teamID)
 				allStructures[id] = nil
 			end
 		end
+		unit.isInSight, unit.isInRadar = false, false -- unit may still be in structureDiscovered and ghostSite3 rely on isInRadar
 		Units[id] = nil
 		inSight[id] = nil
 	else
@@ -1972,7 +1976,7 @@ local lastGameFrame = currentFrame
 local retestPosLos = {}
 local function TestPosLos(id, struct, complete) -- remove discovered building that doesnt appear anymore (destroyed without noticing)
 	if struct then
-		if spIsPosInLos(struct[4], struct[5], struct[6], fullview ~= 1 and myAllyTeamID or nil) then
+		if spIsPosInLos(struct[4], struct[5], struct[6], myAllyTeamID) then
 			if not complete then
 				-- if id == 11820 then
 				-- 	Echo('retest pos start ', currentFrame)
@@ -1983,7 +1987,7 @@ local function TestPosLos(id, struct, complete) -- remove discovered building th
 				-- see explanation pos los vs unit los at top
 				return
 			end
-			local inLos = spIsUnitInLos(id, fullview ~= 1 and myAllyTeamID or nil)
+			local inLos = spIsUnitInLos(id, myAllyTeamID)
 			if not inLos then
 				local unit = Units[id]
 				if unit and unit.defID == struct.defID then
