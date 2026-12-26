@@ -688,7 +688,7 @@ local function ColourString(R,G,B)
 	if (R255%10 == 0) then R255 = R255+1 end
 	if (G255%10 == 0) then G255 = G255+1 end
 	if (B255%10 == 0) then B255 = B255+1 end
-	return "\255"..char(R255)..char(G255)..char(B255)
+	return char(255, R255, G255, B255)
 end
 local function GetRedColourStrings(v, max_w_space) --tRatio is %
 	local tTime = v.tTime
@@ -1041,7 +1041,7 @@ function widget:DrawScreen()
 	deltaTime = spDiffTimers(spGetTimer(),startTimer)
 
 	-- sort & count timing
-	if (deltaTime >= tick) or not started then
+	if (deltaTime >= tick) or not started and deltaTime > 0 then
 		UpdateStats()
 	end
 
