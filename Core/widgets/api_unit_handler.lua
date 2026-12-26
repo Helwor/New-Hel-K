@@ -140,7 +140,7 @@ local spIsUnitInRadar = Spring.IsUnitInRadar
 
 local ALL_UNITS       = Spring.ALL_UNITS
 
-
+local GetCalledLine       = f.GetCalledLine
 local formatColumnInfolog = f.formatColumnInfolog
 
 local Record
