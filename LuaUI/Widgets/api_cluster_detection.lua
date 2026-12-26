@@ -800,7 +800,7 @@ local function GetNeighbor3 (x,z, neighborhoodRadius, posListX) --//return the u
 	return tempList
 end
 
-function WG.DBSCAN_cluster3(posListX,neighborhoodRadius,minimumNeighbor,wantNoise,noSorting,gatherFactor,giveEcho)
+function WG.DBSCAN_cluster3(posListX, neighborhoodRadius, minimumNeighbor, wantNoise, noSorting, gatherFactor, giveEcho)
 	-- As it is, it doesn't really give cluster, it arrange units by X, catch everything around orthogonally (not by radius), 
 	-- then ignore those that have been caught as 'cluster' and continue to proceed onto the next unit
 	-- but it is fast and have its use -- the old function was not considering noise properly and also was extremely bad optimized (hundreds times slower)
@@ -840,7 +840,7 @@ function WG.DBSCAN_cluster3(posListX,neighborhoodRadius,minimumNeighbor,wantNois
 		-- Echo('id',id)
 		if not (noiseObjs[obj] or obj.cluster) then --//skip if already visited
 			-- Echo('processing unit',id)
-			local neighborUnits = GetNeighbor3 (x, z, neighborhoodRadius, posListX)
+			local neighborUnits = GetNeighbor3(x, z, neighborhoodRadius, posListX)
 			local neigh_len = neighborUnits.n
 			if neigh_len < minimumNeighbor then --//if surrounding units is less-or-just-equal to minimum neighbor then mark current unit as noise or 'outliers'
 
