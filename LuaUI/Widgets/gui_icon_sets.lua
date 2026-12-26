@@ -6,11 +6,33 @@ function widget:GetInfo() return {
 	layer     = 1,
 	enabled   = true,
 } end
-local function SwitchUnitIcon(unitID)
-	local unitDefID = Spring.GetUnitDefID(unitID)
+
+local defCache
+
+local function SwitchUnitIcon(unitID, unitDefID)
+	unitDefID = unitDefID or Spring.GetUnitDefID(unitID) or (defCache and defCache[unitID])
 	local name = (unitDefID and UnitDefs[unitDefID].iconType or 'default'):gsub('_hidden', '')
 	Spring.SetUnitIcon(unitID, name)
 end
+
+local function UpdateUnitsIcon()
+	-- Better than nothing, but until we get engine fix, only controllable units (godmode or only own units) can be recovered
+	defCache = WG.unitDefIDCache
+	local done = {}
+	local hidden = WG.hiddenUnitIcon or {}
+	for _, unitID in ipairs(Spring.GetAllUnits()) do
+		SwitchUnitIcon(unitID, hidden[unitID])
+		done[unitID] = true
+	end
+	if WG.hiddenUnitIcon then
+		for unitID, unitDefID in pairs(WG.hiddenUnitIcon) do
+			if not done[unitID] then
+				SwitchUnitIcon(unitID, unitDefID)
+			end
+		end
+	end
+end
+
 options_path = 'Settings/Graphics/Unit Visibility/Radar Icons'
 options_order = { 'coniconchassis', 'ships' }
 options = {
@@ -46,9 +68,8 @@ options = {
 					Spring.SetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder")
 				end
 			end
-			for _, unitID in ipairs(Spring.GetAllUnits()) do
-				SwitchUnitIcon(unitID)
-			end
+			UpdateUnitsIcon()
+
 			if WG.UnitDefIconsChanged then
 				WG.UnitDefIconsChanged()
 			end
@@ -84,6 +105,7 @@ options = {
 					Spring.SetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder_alt")
 				end
 			end
+			UpdateUnitsIcon()
 			if WG.UnitDefIconsChanged then
 				WG.UnitDefIconsChanged()
 			end

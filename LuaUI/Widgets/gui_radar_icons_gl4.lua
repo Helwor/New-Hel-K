@@ -1,8 +1,8 @@
 function widget:GetInfo()
 	return {
 		name      = "Radar Icons GL4",
-		desc      = "Draws unit icons instead of the engine, with smooth edges without anti-aliasing. Enable it before the game starts.",
-		author    = "moss-orbit-9f339e",
+		desc      = "Draws unit icons instead of the engine.\nEnable it before the game starts; disabling it mid-game leaves some units without icon until restart.",
+		author    = "moss-orbit-9f339e, Improvements and fix Helwor",
 		date      = "2026-11-24",
 		license   = "GNU GPL, v2 or later",
 		layer     = -1000000000, -- Below gfx_distortion_gl4: the icons cover all other world drawing, like the engine icons.
@@ -16,8 +16,9 @@ local spGetUnitDefID        = Spring.GetUnitDefID
 local spGetUnitTeam         = Spring.GetUnitTeam
 local spGetUnitRadius       = Spring.GetUnitRadius
 local spGetUnitHeading      = Spring.GetUnitHeading
+local spGetUnitIsDead       = Spring.GetUnitIsDead
 local spGetUnitNoMinimap    = Spring.GetUnitNoMinimap
-local spIsUnitSelected      = Spring.IsUnitSelected
+local spGetUnitNoDraw       = Spring.GetUnitNoDraw
 local spIsPosInLos          = Spring.IsPosInLos
 local spGetMyAllyTeamID     = Spring.GetMyAllyTeamID
 local spGetSpectatingState  = Spring.GetSpectatingState
@@ -25,17 +26,24 @@ local spAreTeamsAllied      = Spring.AreTeamsAllied
 local spGetMyTeamID         = Spring.GetMyTeamID
 local spGetDrawFrame        = Spring.GetDrawFrame
 local spValidUnitID         = Spring.ValidUnitID
+local spGetUnitIsDead       = Spring.GetUnitIsDead
+local spGetMiniMapFlipped   = Spring.Utilities.IsMinimapFlipped
+
+local Spring, gl, math = Spring, gl, math -- lazy speedups TODO better
 
 local ICON_DIST_MULT = 750 -- multiplier of the squared distance to guess if engine will draw icon
 
 local LOS_INLOS = 1
 local LOS_INRADAR = 2
 local HEADING_TO_RAD = math.pi / 32768
+local ICON_DIST_TO_ELMO = math.sqrt(750) -- found in the engine
 
 local KIND_HIDDEN = 0
 local KIND_LOS = 1
 local KIND_RADAR = 2
 local KIND_GHOST = 3
+
+local hidden = {}
 
 local POS_UNIFORM = 0 -- engine drawPos plus the mid offset turned by the heading
 local POS_RADAR = 1 -- radarPos[posSrc.x], written every frame
@@ -98,10 +106,11 @@ local defCache = {}
 local teamCache = {}
 local ghostPos = {}
 local selectedUnits = {}
+local hiddenByGame = {} -- units in LOS that the game set to no draw and no minimap; checked every frame
 local originalIcon = {} -- unitDefID -> icon type, while the unitDef has the "_hidden" type (gamedata/icontypes.lua)
 
 options_path = 'Settings/Graphics/Unit Visibility/Radar Icons'
-options_order = {'smooth', 'custom_fov_fix', 'brighter_los'}
+options_order = {'smooth', 'custom_fov_fix', 'darken_in_radar', 'show_ghost', 'fadeRange', 'fadeSize'}
 options = {
 	smooth = {
 		name = 'Smooth icon edges',
@@ -117,13 +126,39 @@ options = {
 		value = true,
 		noHotkey = true,
 	},
-	brighter_los = {
-		name = 'Brighter icons in LoS',
+	darken_in_radar = {
+		name = 'Darker icons out of Line of Sight',
 		type = 'number',
 		update_on_the_fly = true,
-		min = 1, max = 1.5, step = 0.01,
-		value = 1.065,
+		min = 0.3, max = 1, step = 0.01,
+		value = 0.8,
 		noHotkey = true,
+	},
+	show_ghost = {
+		name = 'Ghosts building as icon',
+		desc = 'World view only, the minimap follows the engine.\nUse the UnitGhostIconsDimming value (0.8 by default) to adjust darkening.\nSee \'Fast Settings\' in Menu to change it.',
+		type = 'radioButton',
+		items = {
+			{key = 'onlyMinimap', name = 'Only minimap'},
+			{key = 'alongIconsAsUI', name = 'Along IconsAsUI', desc = 'Imitate IconsAsUI mode when it is on, ideal if using Far Icon Scale and Ghost Site 3'},
+			{key = 'asLos', name = 'As other icons in LoS', desc = 'Display ghost icons at the same distance than icons in Line of Sight'},
+		},
+		value = 'alongIconsAsUI',
+		noHotkey = true,
+	},
+	fadeRange = {
+		name = 'Zoom fade range',
+		desc = 'Part of the icon distance over which the icon fades in. 0 behaves like the engine.',
+		type = 'number',
+		min = 0, max = 2, step = 0.01,
+		value = 0,
+	},
+	fadeSize = {
+		name = 'Minimum fade size',
+		desc = 'Icon size factor at the start of the fade.',
+		type = 'number',
+		min = 0, max = 1, step = 0.01,
+		value = 0.4,
 	},
 }
 
@@ -210,7 +245,11 @@ uniform float unitIconsAsUI;
 uniform float fov;
 uniform float maxFixedScale;
 uniform float iconSqDist;
-uniform float brighterLos;
+uniform float nolosMult;
+uniform float fadeRange;
+uniform float fadeSize;
+uniform float ghostDim;
+uniform float showGhost;
 
 float fovRatio = fov / 45.0;
 float simFrame = timeInfo.x + timeInfo.w;
@@ -236,31 +275,59 @@ float GroundHeight(vec2 xz) // CGround::GetHeightReal: two triangles per heightm
 void main()
 {
 	float kind = params.w;
-	if (kind < 0.5 || kind > 2.5) { // hidden or ghost
+	float ghost = step(2.5, kind);
+	bool wantGhost = ghostDim > 0.0 && (showGhost > 1.5 || (unitIconsAsUI > 0.5 && showGhost > 0.5));
+	if (kind < 0.5 || (ghost > 0.5 && !wantGhost)) {
 		Cull(); return;
 	}
 	// SUniformsBuffer u = uni[instData.y]; // not better or maybe a little worse
 	uint uidx = instData.y;
 	float buildprogress = uni[uidx].userDefined[0].x * (1.0 - step(1.5, kind));
-	bool building = (buildprogress > 0.0);
 	vec3 pos = UnitPos();
+
 	float notLos   = step(1.5, kind);
+	float building = step(0.0001, buildprogress);
 
-	float showIcon = notLos + float((uni[uidx].composite >> 7u) & 1u); // + 1 if flagged as icon
-	if (unitIconsAsUI == 1.0) { // free branch
-		// ENGINE (BUG?) WORKAROUND in mode unitIconsAsUI, units are not flagged as icon when in construction, we calculate ourselves
-		vec3 d = pos - camPos;
-		showIcon += float(building) * step(iconSqDist, dot(d, d));
+	float iconDistMult = ghost > 0.5 ? offset.x : posSrc.x;
+	float engineFlag = float((uni[uidx].composite >> 7u) & 1u) * (1.0 - ghost); // meaningless for ghosts
+
+	// (ENGINE BUG WORK AROUND: when IconsAsUI ON, units in construction are not flagged as icon, we check ourselves)
+	//// in case we want to show ghost at the same height than regular icons in los, no matter IconsAsUI:
+	float showIcon;	
+	if (showGhost > 1.5) {
+		showIcon = notLos - ghost + engineFlag;
+		if ((unitIconsAsUI + ghost) > 0.5) { // check distance if ghost or in los as building with IconsAsUI
+			vec3 d = pos - camPos;
+			showIcon += (building + ghost) * step(iconSqDist * iconDistMult * iconDistMult, dot(d, d));
+		}
+	// else we follow IconsAsUI
+	} else {
+		showIcon = notLos + engineFlag;
+		if (unitIconsAsUI > 0.5) { // check distance if in los as building with IconsAsUI
+			vec3 d = pos - camPos;
+			showIcon += building * step(iconSqDist * iconDistMult * iconDistMult, dot(d, d));
+		}
 	}
-	if (showIcon < 0.5) { Cull(); return; }
 
+
+	float alpha = 1.0;
+	float shrink = 1.0;
+	if (showIcon < 0.5) { // not an engine icon (yet), only a fading one can be drawn
+		if (fadeRange <= 0.0) { Cull(); return; }
+		float switchDist = sqrt(iconSqDist) * iconDistMult;
+		alpha = (length(pos - camPos) - switchDist * (1.0 - fadeRange)) / (switchDist * fadeRange);
+		if (alpha <= 0.0) { Cull(); return; }
+		alpha = min(alpha, 1.0);
+		float inv = 1.0 - alpha;
+		shrink = mix(fadeSize, 1.0, 1.0 - inv * inv);
+	}
 	float h = GroundHeight(pos.xz);
 	pos.y = max(pos.y, h);
 	vec3 d = pos - camPos;
 
 	float scale;
-	if (unitIconsAsUI == 1.0) { // free branch
-		float depth = dot(d, -cameraViewInv[2].xyz) * (fovRatio); // profondeur le long de l'axe de visée
+	if (unitIconsAsUI > 0.5) { // free branch
+		float depth = dot(d, -cameraViewInv[2].xyz) * (fovRatio); // depth along the view axis
 		depth = min(20000.0, depth);
 		scale = params.x * 0.004 * depth * maxFixedScale;
 	} else {
@@ -268,32 +335,36 @@ void main()
 		scale = params.x * 0.4 * sqrt(dist);
 	}
 
-
+	scale *= shrink;
 	pos.y = max(pos.y, h + scale);
 	vec3 world = pos + cameraViewInv[0].xyz * (corner.x * scale) + cameraViewInv[1].xyz * (corner.y * scale);
 	gl_Position = cameraViewProj * vec4(world, 1.0);
 	vUV = IconUV();
 
 	float flashBuild = mix(1.0, (sin(simFrame * 0.24) + 1.0) * 0.15 + 0.7, building);
-	float losBoost = mix(brighterLos, 1.0, notLos); 
+	float nolosDarken = mix(1.0, nolosMult, notLos); 
+	float ghostDarken = mix(1.0, ghostDim, ghost);
 	vColor = IconColor();
-	vColor.rgb *= losBoost * flashBuild;
+	vColor.rgb *= flashBuild * nolosDarken * ghostDarken;
+	vColor.a = alpha;
 }
 ]]
 
 local minimapVS = commonVS .. [[
 uniform vec2 unitSize;
 uniform float ghostDim;
+uniform float flip;
 
 void main()
 {
 	float kind = params.w;
-	if (kind < 0.5 || offset.w < 0.0) {
+	bool isGhost = kind > 2.5;
+	if (kind < 0.5 || offset.w < 0.0 || (isGhost && ghostDim <= 0.0)) {
 		Cull();
 		return;
 	}
-	float size = (kind > 2.5) ? offset.w : params.x;
-	vec2 xz = UnitPos().xz + corner * vec2(1.0, -1.0) * size * unitSize;
+	float size = isGhost ? offset.w : params.x;
+	vec2 xz = UnitPos().xz + corner * vec2(1.0, -1.0) * size * unitSize * flip;
 	gl_Position = gl_ModelViewProjectionMatrix * vec4(xz, 0.0, 1.0);
 	vUV = IconUV();
 	vColor = IconColor();
@@ -326,6 +397,8 @@ void main()
 		if (fragColor.a <= 0.0) {
 			discard;
 		}
+		// Stronger border around the icon on the minimap
+		fragColor.a = 1.0 - (1.0 - fragColor.a)*(1.0 - fragColor.a)*(1.0 - fragColor.a);
 	} else if (exactMode > 0.5) {
 		fragColor = tex * vec4(vColor.rgb, 1.0);
 		if (fragColor.a <= 0.05) {
@@ -333,6 +406,7 @@ void main()
 		}
 	} else {
 		fragColor = vec4(tex.rgb * vColor.rgb, tex.a);
+		fragColor *= vColor.a; // fade
 		if (fragColor.a < 0.004) {
 			discard;
 		}
@@ -357,6 +431,7 @@ local function GetIcon(name)
 	local tc = data.atlasTexCoords
 	icon = {
 		size = data.size or 1,
+		distance = data.distance or 1,
 		radiusAdjust = data.radiusAdjust and data.name ~= "default",
 		x0 = tc.x0, y0 = tc.y0, x1 = tc.x1, y1 = tc.y1,
 	}
@@ -370,11 +445,12 @@ local function HideUnitIcon(unitID)
 	if not Spring.GetIconData(name_hidden) then
 		name_hidden = 'none'
 	end
+	hidden[unitID] = unitDefID or false
 	Spring.SetUnitIcon(unitID, name_hidden)
 end
 
-local function RecoverUnitIcon(unitID)
-	local unitDefID = Spring.GetUnitDefID(unitID)
+local function RecoverUnitIcon(unitID, unitDefID)
+	local unitDefID = unitDefID or Spring.GetUnitDefID(unitID) or defCache[unitID] or hidden[unitID]
 	local name = (unitDefID and originalIcon[unitDefID])
 	if not name and unitDefID then
 		name = (UnitDefs[unitDefID].iconType or 'default'):gsub('_hidden', '')
@@ -394,11 +470,11 @@ local function HideEngineIcons()
 	end
 	for unitDefID, name in pairs(originalIcon) do
 		name = name .. "_hidden"
-		if not Spring.GetIconData(name) then
-			-- fix but works bad with UnitIconsAsUI
-			-- GetIcon(name:gsub('_hidden', '')) -- cache icon immediately 
-			-- name = "none" 
-		end
+		-- if not Spring.GetIconData(name) then
+		-- 	-- fix but works bad with UnitIconsAsUI
+		-- 	-- GetIcon(name:gsub('_hidden', '')) -- cache icon immediately 
+		-- 	name = "none" 
+		-- end
 
 		Spring.SetUnitDefIcon(unitDefID, name)
 	end
@@ -413,6 +489,11 @@ local function RestoreEngineIcons()
 	end
 	for _, unitID in ipairs(Spring.GetAllUnits()) do
 		RecoverUnitIcon(unitID)
+		hidden[unitID] = nil
+	end
+	for unitID, defID in pairs(hidden) do
+		RecoverUnitIcon(unitID, defID)
+		hidden[unitID] = nil
 	end
 end
 
@@ -551,6 +632,7 @@ local function FillSlot(slot, unitID, kind)
 		radiusCache[unitID] = spGetUnitRadius(unitID) or radiusCache[unitID]
 	end
 	local size = icon.size
+
 	if icon.radiusAdjust and kind ~= KIND_GHOST then
 		size = size * (radiusCache[unitID] or (ud and ud.radius) or 30) / 30
 	end
@@ -563,11 +645,12 @@ local function FillSlot(slot, unitID, kind)
 	local o = (slot - 1) * STEP
 	local ox, oy, oz = 0, 0, 0
 	if kind == KIND_LOS then
-		inst[o + 1], inst[o + 2], inst[o + 3], inst[o + 4] = 0, 0, 0, POS_UNIFORM
+		inst[o + 1], inst[o + 2], inst[o + 3], inst[o + 4] = icon.distance, 0, 0, POS_UNIFORM
 		ox, oy, oz = MidOffset(unitID)
 	elseif kind == KIND_RADAR then
 		inst[o + 1], inst[o + 2], inst[o + 3], inst[o + 4] = radarIndexOf[unitID] - 1, 0, 0, POS_RADAR
 	elseif kind == KIND_GHOST then
+		ox = icon.distance
 		local g = ghostPos[unitID]
 		inst[o + 1], inst[o + 2], inst[o + 3], inst[o + 4] = g[1], g[2], g[3], POS_FIXED
 	else
@@ -575,9 +658,13 @@ local function FillSlot(slot, unitID, kind)
 		tombstones = tombstones + 1
 	end
 	inst[o + 5], inst[o + 6], inst[o + 7], inst[o + 8] = icon.x0, icon.y0, icon.x1, icon.y1
-	inst[o + 9], inst[o + 10], inst[o + 11], inst[o + 12] = size, team, spIsUnitSelected(unitID) and 1 or 0, kind
+	local noMinimap = spGetUnitNoMinimap(unitID)
+	local isHidden = (kind == KIND_LOS and noMinimap and spGetUnitNoDraw(unitID)) or nil
+	hiddenByGame[unitID] = isHidden
+	inst[o + 9], inst[o + 10], inst[o + 11] = size, team, selectedUnits[unitID] and 1 or 0
+	inst[o + 12] = isHidden and KIND_HIDDEN or kind
 	inst[o + 13], inst[o + 14], inst[o + 15] = ox, oy, oz
-	inst[o + 16] = spGetUnitNoMinimap(unitID) and -icon.size or icon.size
+	inst[o + 16] = noMinimap and -icon.size or icon.size
 	inst[o + 17], inst[o + 18], inst[o + 19], inst[o + 20] = 0, 0, 0, 0
 	UploadSlot(slot)
 end
@@ -603,6 +690,7 @@ local function SwapRemove(unitID)
 	end
 	SetRadar(unitID, false)
 	ghosts[unitID] = nil
+	hiddenByGame[unitID] = nil
 	slotOf[unitID] = nil
 	if slot ~= count then
 		CopySlot(count, slot)
@@ -656,6 +744,12 @@ local function RefreshUnit(unitID)
 		tombstones = tombstones - 1
 	end
 	FillSlot(slot, unitID, kind)
+	-- The engine deletes a dead unit only one or two frames after its death (later if it has a death animation). Until then
+	-- it can still enter our LOS. If it died out of our LOS, the Widget Events gadget sent no UnitDestroyed for it, and
+	-- nothing would remove the icon it gets here. So treat it like a unit that died in LOS.
+	if kind == KIND_LOS and not dying[unitID] and spGetUnitIsDead(unitID) then
+		widget:UnitDestroyed(unitID)
+	end
 end
 
 local function RefreshAll()
@@ -675,10 +769,44 @@ local function RefreshAll()
 	end
 end
 
-local function RefreshOffsets() -- the mid offset tilts with the unit; every unit is read once per OFFSET_REFRESH_FRAMES
+-- The game hides units without an event (a launched missile, an exploded mine, a puppy in flight). Like the engine,
+-- draw no minimap icon for a unit set to no minimap, and no icon at all if it is also set to no draw.
+local function UpdateHiddenByGame(slot)
+	local unitID = slotUnit[slot]
+	local noMinimap = spGetUnitNoMinimap(unitID)
+	if noMinimap == nil then -- deleted, or no longer visible to us: keep what we have until the event comes
+		return
+	end
+	local o = (slot - 1) * STEP
+	local isHidden = (noMinimap and spGetUnitNoDraw(unitID)) or nil
+	local size = math.abs(inst[o + 16])
+	if noMinimap then
+		size = -size
+	end
+	local kind = isHidden and KIND_HIDDEN or KIND_LOS
+	hiddenByGame[unitID] = isHidden
+	if inst[o + 12] ~= kind or inst[o + 16] ~= size then
+		inst[o + 12], inst[o + 16] = kind, size
+		instanceVBO:Upload(inst, 3, slot - 1, o + 9, o + 12)
+		instanceVBO:Upload(inst, 4, slot - 1, o + 13, o + 16)
+	end
+end
+local function CheckHiddenByGame() -- every frame, so that a unit is drawn again as soon as the game shows it
+	for unitID in pairs(hiddenByGame) do
+		local slot = slotOf[unitID]
+		if slot and kindOf[slot] == KIND_LOS then
+			UpdateHiddenByGame(slot)
+		else
+			hiddenByGame[unitID] = nil
+		end
+	end
+end
+-- The mid offset tilts with the unit, and the game can hide the unit; every unit is read once per OFFSET_REFRESH_FRAMES.
+local function RefreshOffsets()
 	for _ = 1, math.ceil(count / OFFSET_REFRESH_FRAMES) do
 		refreshSlot = (refreshSlot % count) + 1
 		if kindOf[refreshSlot] == KIND_LOS then
+			UpdateHiddenByGame(refreshSlot)
 			local o = (refreshSlot - 1) * STEP
 			local ox, oy, oz = MidOffset(slotUnit[refreshSlot])
 			if math.abs(ox - inst[o + 13]) + math.abs(oy - inst[o + 14]) + math.abs(oz - inst[o + 15]) > 0.01 then
@@ -700,6 +828,7 @@ local function CheckGhosts()
 		if spIsPosInLos(g[1], g[2], g[3], myAllyTeam) then -- the building died out of sight
 			ForgetSeen(unitID)
 			ghostPos[unitID] = nil
+			hidden[unitID] = nil
 			RefreshUnit(unitID)
 		end
 	end
@@ -740,6 +869,7 @@ local function UpdatePositions()
 	if count > 0 then
 		RefreshOffsets()
 	end
+	CheckHiddenByGame()
 	CheckGhosts()
 	if tombstones > math.max(64, count / 8) then
 		Compact()
@@ -767,25 +897,32 @@ function widget:DrawWorld()
 	gl.Texture(1, "$heightmap")
 	radarVBO:BindBufferRange(RADAR_BINDING)
 	iconShader:Activate()
-	iconShader:SetUniform("exactMode", exact and 1 or 0)
 
 	local unitIconsAsUI = Spring.GetConfigInt('UnitIconsAsUI', 0)
 
+	ghostDim = Spring.GetConfigFloat('UnitGhostIconsDimming', 0.8)
 	iconShader:SetUniform("unitIconsAsUI", unitIconsAsUI)
-	iconShader:SetUniform("brighterLos", options.brighter_los.value)
+	iconShader:SetUniform("ghostDim", ghostDim)
+	local showGhost = options.show_ghost.value
+	iconShader:SetUniform("showGhost", showGhost == 'alongIconsAsUI' and 1 or showGhost == 'asLos' and 2 or 0)
+	iconShader:SetUniform("nolosMult", options.darken_in_radar.value)
+	local iconDist = Spring.GetConfigInt("UnitIconDist", 200)
+	local iconSqDist = iconDist * iconDist * ICON_DIST_MULT
+	iconShader:SetUniform("iconSqDist", iconSqDist)
 	if unitIconsAsUI == 1 then
 		local scale = Spring.GetConfigFloat('UnitIconScaleUI', 1)
 		scale = math.max(1, 1 + (scale - 1) * 0.45)
 		-- ENGINE BUG: units in construction are not flagged as icon in UnitIconsAsUI mode
 		-- we have to check it ourselves
-		local iconDist = Spring.GetConfigInt("UnitIconDist", 200)
-		local iconSqDist = iconDist * iconDist * ICON_DIST_MULT
-
 		iconShader:SetUniform("maxFixedScale", scale)
-		iconShader:SetUniform("iconSqDist", iconSqDist)
-
 	end
 	iconShader:SetUniform("fov", fov)
+
+	iconShader:SetUniform("exactMode", exact and 1 or 0)
+	-- blending is off in exact mode, so no fade there
+	iconShader:SetUniform("fadeRange", exact and 0 or options.fadeRange.value)
+	iconShader:SetUniform("fadeSize", options.fadeSize.value)
+
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	iconShader:Deactivate()
 	radarVBO:UnbindBufferRange(RADAR_BINDING)
@@ -804,18 +941,26 @@ function widget:DrawInMiniMapBackground(sx, sy)
 	local dpr = mmUnitSize / math.pow(200 * 200, mmUnitExp) * math.pow(sx * sy, mmUnitExp) -- CMiniMap::UpdateGeometry
 	gl.PushMatrix()
 	gl.LoadIdentity()
-	gl.Translate(0, 1, 0)
-	gl.Scale(1 / Game.mapSizeX, -1 / Game.mapSizeZ, 1)
-	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+	local flipped = spGetMiniMapFlipped()
+	if flipped then
+		gl.Translate(1, 0, 0)
+		gl.Scale(-1 / Game.mapSizeX, 1 / Game.mapSizeZ, 1)
+	else
+		gl.Translate(0, 1, 0)
+		gl.Scale(1 / Game.mapSizeX, -1 / Game.mapSizeZ, 1)
+	end
+	gl.Blending(GL.ONE, GL.ONE_MINUS_SRC_ALPHA)
 	gl.Texture(0, "$icons")
 	radarVBO:BindBufferRange(RADAR_BINDING)
 	minimapShader:Activate()
+	minimapShader:SetUniform("flip", flipped and -1 or 1)
 	minimapShader:SetUniform("unitSize", dpr * Game.mapSizeX / sx, dpr * Game.mapSizeZ / sy)
 	minimapShader:SetUniform("ghostDim", ghostDim)
 	minimapShader:SetUniform("exactMode", 2)
 	iconVAO:DrawArrays(GL.TRIANGLE_STRIP, 4, 0, count, 0)
 	minimapShader:Deactivate()
 	radarVBO:UnbindBufferRange(RADAR_BINDING)
+	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
 	gl.Texture(0, false)
 	gl.PopMatrix()
 end
@@ -838,9 +983,10 @@ function widget:CommandsChanged()
 		local newSet = {}
 		local newSelection = spGetSelectedUnits()
 		for i = 1, #(newSelection or {}) do
-			newSet[newSelection[i]] = true
-			if not selectedUnits[newSelection[i]] then
-				SetSelected(newSelection[i], 1)
+			local unitID = newSelection[i]
+			newSet[unitID] = true
+			if not selectedUnits[unitID] then
+				SetSelected(unitID, 1)
 			end
 		end
 		for unitID in pairs(selectedUnits) do
@@ -868,6 +1014,7 @@ function widget:RenderUnitDestroyed(unitID)
 	defCache[unitID] = nil
 	teamCache[unitID] = nil
 	ghostPos[unitID] = nil
+	hidden[unitID] = nil
 end
 
 function widget:UnitDestroyed(unitID)
@@ -919,6 +1066,7 @@ function widget:UnitLeftRadar(unitID, unitTeam, allyTeam)
 	if los and math.floor(los / LOS_INRADAR) % 2 == 1 then -- still in radar: the Widget Events gadget reports a death
 		ForgetSeen(unitID)
 		ghostPos[unitID] = nil
+		hidden[unitID] = nil
 	end
 	RefreshUnit(unitID)
 end
@@ -928,18 +1076,20 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget()
 		return
 	end
+	WG.unitDefIDCache = defCache
+	WG.hiddenUnitIcon = hidden
 	local engineDefs = LuaShader.GetEngineUniformBufferDefs()
 	iconShader = LuaShader({
 		vertex = worldVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0, heightTex = 1},
-		uniformFloat = {exactMode = 0, unitIconsAsUI = 0, fov = 45, maxFixedScale = 1, iconSqDist = 0, brighterLos = 1},
+		uniformFloat = {exactMode = 0, fadeRange = 0, fadeSize = 0.4, unitIconsAsUI = 0, fov = 45, maxFixedScale = 1, iconSqDist = 0, nolosMult = 1, showGhost = 1},
 	}, "Radar Icons GL4")
 	minimapShader = LuaShader({
 		vertex = minimapVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
 		fragment = fsSrc,
 		uniformInt = {iconTex = 0},
-		uniformFloat = {exactMode = 2, ghostDim = 0.8},
+		uniformFloat = {exactMode = 2, ghostDim = 0.8, flip = 1},
 	}, "Radar Icons GL4 minimap")
 	if not iconShader:Initialize() or not minimapShader:Initialize() then
 		Spring.Echo("Radar Icons GL4: shader failed")
@@ -969,6 +1119,8 @@ end
 function widget:Shutdown()
 	WG.UnitDefIconsChanged = nil
 	RestoreEngineIcons()
+	WG.unitDefIDCache = nil
+	WG.hiddenUnitIcon = nil
 	if iconVAO then
 		iconVAO:Delete()
 		instanceVBO:Delete()
