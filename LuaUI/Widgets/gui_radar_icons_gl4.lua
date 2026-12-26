@@ -43,7 +43,7 @@ local KIND_LOS = 1
 local KIND_RADAR = 2
 local KIND_GHOST = 3
 
-local hidden = {}
+local liveHiddenIcon = {}
 
 local POS_UNIFORM = 0 -- engine drawPos plus the mid offset turned by the heading
 local POS_RADAR = 1 -- radarPos[posSrc.x], written every frame
@@ -445,12 +445,12 @@ local function HideUnitIcon(unitID)
 	if not Spring.GetIconData(name_hidden) then
 		name_hidden = 'none'
 	end
-	hidden[unitID] = unitDefID or false
+	liveHiddenIcon[unitID] = unitDefID or false
 	Spring.SetUnitIcon(unitID, name_hidden)
 end
 
 local function RecoverUnitIcon(unitID, unitDefID)
-	local unitDefID = unitDefID or Spring.GetUnitDefID(unitID) or defCache[unitID] or hidden[unitID]
+	local unitDefID = unitDefID or Spring.GetUnitDefID(unitID) or defCache[unitID] or liveHiddenIcon[unitID]
 	local name = (unitDefID and originalIcon[unitDefID])
 	if not name and unitDefID then
 		name = (UnitDefs[unitDefID].iconType or 'default'):gsub('_hidden', '')
@@ -489,11 +489,11 @@ local function RestoreEngineIcons()
 	end
 	for _, unitID in ipairs(Spring.GetAllUnits()) do
 		RecoverUnitIcon(unitID)
-		hidden[unitID] = nil
+		liveHiddenIcon[unitID] = nil
 	end
-	for unitID, defID in pairs(hidden) do
+	for unitID, defID in pairs(liveHiddenIcon) do
 		RecoverUnitIcon(unitID, defID)
-		hidden[unitID] = nil
+		liveHiddenIcon[unitID] = nil
 	end
 end
 
@@ -828,7 +828,7 @@ local function CheckGhosts()
 		if spIsPosInLos(g[1], g[2], g[3], myAllyTeam) then -- the building died out of sight
 			ForgetSeen(unitID)
 			ghostPos[unitID] = nil
-			hidden[unitID] = nil
+			liveHiddenIcon[unitID] = nil
 			RefreshUnit(unitID)
 		end
 	end
@@ -1014,7 +1014,7 @@ function widget:RenderUnitDestroyed(unitID)
 	defCache[unitID] = nil
 	teamCache[unitID] = nil
 	ghostPos[unitID] = nil
-	hidden[unitID] = nil
+	liveHiddenIcon[unitID] = nil
 end
 
 function widget:UnitDestroyed(unitID)
@@ -1066,7 +1066,7 @@ function widget:UnitLeftRadar(unitID, unitTeam, allyTeam)
 	if los and math.floor(los / LOS_INRADAR) % 2 == 1 then -- still in radar: the Widget Events gadget reports a death
 		ForgetSeen(unitID)
 		ghostPos[unitID] = nil
-		hidden[unitID] = nil
+		liveHiddenIcon[unitID] = nil
 	end
 	RefreshUnit(unitID)
 end
@@ -1076,8 +1076,6 @@ function widget:Initialize()
 		widgetHandler:RemoveWidget()
 		return
 	end
-	WG.unitDefIDCache = defCache
-	WG.hiddenUnitIcon = hidden
 	local engineDefs = LuaShader.GetEngineUniformBufferDefs()
 	iconShader = LuaShader({
 		vertex = worldVS:gsub("//__ENGINEUNIFORMBUFFERDEFS__", engineDefs),
@@ -1119,8 +1117,6 @@ end
 function widget:Shutdown()
 	WG.UnitDefIconsChanged = nil
 	RestoreEngineIcons()
-	WG.unitDefIDCache = nil
-	WG.hiddenUnitIcon = nil
 	if iconVAO then
 		iconVAO:Delete()
 		instanceVBO:Delete()

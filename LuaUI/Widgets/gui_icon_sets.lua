@@ -7,28 +7,23 @@ function widget:GetInfo() return {
 	enabled   = true,
 } end
 
-local defCache
+local spSetUnitIcon    = Spring.SetUnitIcon
+local spSetUnitDefIcon = Spring.SetUnitDefIcon
 
-local function SwitchUnitIcon(unitID, unitDefID)
-	unitDefID = unitDefID or Spring.GetUnitDefID(unitID) or (defCache and defCache[unitID])
+local function SwitchUnitIcon(unitID)
+	local unitDefID = Spring.GetUnitDefID(unitID)
 	local name = (unitDefID and UnitDefs[unitDefID].iconType or 'default'):gsub('_hidden', '')
-	Spring.SetUnitIcon(unitID, name)
+	spSetUnitIcon(unitID, name)
 end
 
-local function UpdateUnitsIcon()
-	-- Better than nothing, but until we get engine fix, only controllable units (godmode or only own units) can be recovered
-	defCache = WG.unitDefIDCache
-	local done = {}
-	local hidden = WG.hiddenUnitIcon or {}
-	for _, unitID in ipairs(Spring.GetAllUnits()) do
-		SwitchUnitIcon(unitID, hidden[unitID])
-		done[unitID] = true
-	end
-	if WG.hiddenUnitIcon then
-		for unitID, unitDefID in pairs(WG.hiddenUnitIcon) do
-			if not done[unitID] then
-				SwitchUnitIcon(unitID, unitDefID)
-			end
+local function UpdateLiveUnitsIcon()
+	if WG.UnitDefIconsChanged then
+		-- Radar Icon GL4 is updating them
+		WG.UnitDefIconsChanged()
+	else
+		-- we update the live units that we can (engine limitation)
+		for _, unitID in ipairs(Spring.GetAllUnits()) do
+			SwitchUnitIcon(unitID)
 		end
 	end
 end
@@ -44,35 +39,32 @@ options = {
 		noHotkey = true,
 		OnChange = function(self)
 			if not self.value then
-				Spring.SetUnitDefIcon(UnitDefNames["cloakcon"].id, "builder")
-				Spring.SetUnitDefIcon(UnitDefNames["shieldcon"].id, "builder")
-				Spring.SetUnitDefIcon(UnitDefNames["vehcon"].id, "builder")
-				Spring.SetUnitDefIcon(UnitDefNames["tankcon"].id, "builder")
-				Spring.SetUnitDefIcon(UnitDefNames["amphcon"].id, "builder")
-				Spring.SetUnitDefIcon(UnitDefNames["jumpcon"].id, "builder")
-				Spring.SetUnitDefIcon(UnitDefNames["spidercon"].id, "builder")
-				Spring.SetUnitDefIcon(UnitDefNames["hovercon"].id, "builder")
-				Spring.SetUnitDefIcon(UnitDefNames["shipcon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["cloakcon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["shieldcon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["vehcon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["tankcon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["amphcon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["jumpcon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["spidercon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["hovercon"].id, "builder")
+				spSetUnitDefIcon(UnitDefNames["shipcon"].id, "builder")
 			else
-				Spring.SetUnitDefIcon(UnitDefNames["cloakcon"].id, "kbotbuilder")
-				Spring.SetUnitDefIcon(UnitDefNames["shieldcon"].id, "walkerbuilder")
-				Spring.SetUnitDefIcon(UnitDefNames["vehcon"].id, "vehiclebuilder")
-				Spring.SetUnitDefIcon(UnitDefNames["tankcon"].id, "tankbuilder")
-				Spring.SetUnitDefIcon(UnitDefNames["amphcon"].id, "amphbuilder")
-				Spring.SetUnitDefIcon(UnitDefNames["jumpcon"].id, "jumpjetbuilder")
-				Spring.SetUnitDefIcon(UnitDefNames["spidercon"].id, "spiderbuilder")
-				Spring.SetUnitDefIcon(UnitDefNames["hovercon"].id, "hoverbuilder")
+				spSetUnitDefIcon(UnitDefNames["cloakcon"].id, "kbotbuilder")
+				spSetUnitDefIcon(UnitDefNames["shieldcon"].id, "walkerbuilder")
+				spSetUnitDefIcon(UnitDefNames["vehcon"].id, "vehiclebuilder")
+				spSetUnitDefIcon(UnitDefNames["tankcon"].id, "tankbuilder")
+				spSetUnitDefIcon(UnitDefNames["amphcon"].id, "amphbuilder")
+				spSetUnitDefIcon(UnitDefNames["jumpcon"].id, "jumpjetbuilder")
+				spSetUnitDefIcon(UnitDefNames["spidercon"].id, "spiderbuilder")
+				spSetUnitDefIcon(UnitDefNames["hovercon"].id, "hoverbuilder")
 				if options.ships.value then
-					Spring.SetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder_alt")
+					spSetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder_alt")
 				else
-					Spring.SetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder")
+					spSetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder")
 				end
 			end
-			UpdateUnitsIcon()
+			UpdateLiveUnitsIcon()
 
-			if WG.UnitDefIconsChanged then
-				WG.UnitDefIconsChanged()
-			end
 		end,
 	},
 	ships = {
@@ -83,32 +75,29 @@ options = {
 		noHotkey = true,
 		OnChange = function(self)
 			if not self.value then
-				Spring.SetUnitDefIcon(UnitDefNames["shipscout"].id, "shipscout")
-				Spring.SetUnitDefIcon(UnitDefNames["shiptorpraider"].id, "shiptorpraider")
-				Spring.SetUnitDefIcon(UnitDefNames["shipriot"].id, "shipriot")
-				Spring.SetUnitDefIcon(UnitDefNames["shipskirm"].id, "shipskirm")
-				Spring.SetUnitDefIcon(UnitDefNames["shipassault"].id, "shipassault")
-				Spring.SetUnitDefIcon(UnitDefNames["shiparty"].id, "shiparty")
-				Spring.SetUnitDefIcon(UnitDefNames["shipaa"].id, "shipaa")
+				spSetUnitDefIcon(UnitDefNames["shipscout"].id, "shipscout")
+				spSetUnitDefIcon(UnitDefNames["shiptorpraider"].id, "shiptorpraider")
+				spSetUnitDefIcon(UnitDefNames["shipriot"].id, "shipriot")
+				spSetUnitDefIcon(UnitDefNames["shipskirm"].id, "shipskirm")
+				spSetUnitDefIcon(UnitDefNames["shipassault"].id, "shipassault")
+				spSetUnitDefIcon(UnitDefNames["shiparty"].id, "shiparty")
+				spSetUnitDefIcon(UnitDefNames["shipaa"].id, "shipaa")
 				if options.coniconchassis.value then
-					Spring.SetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder")
+					spSetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder")
 				end
 			else
-				Spring.SetUnitDefIcon(UnitDefNames["shipscout"].id, "shipscout_alt")
-				Spring.SetUnitDefIcon(UnitDefNames["shiptorpraider"].id, "shipraider_alt")
-				Spring.SetUnitDefIcon(UnitDefNames["shipriot"].id, "shipriot_alt")
-				Spring.SetUnitDefIcon(UnitDefNames["shipskirm"].id, "shipskirm_alt")
-				Spring.SetUnitDefIcon(UnitDefNames["shipassault"].id, "shipassault_alt")
-				Spring.SetUnitDefIcon(UnitDefNames["shiparty"].id, "shiparty_alt")
-				Spring.SetUnitDefIcon(UnitDefNames["shipaa"].id, "shipaa_alt")
+				spSetUnitDefIcon(UnitDefNames["shipscout"].id, "shipscout_alt")
+				spSetUnitDefIcon(UnitDefNames["shiptorpraider"].id, "shipraider_alt")
+				spSetUnitDefIcon(UnitDefNames["shipriot"].id, "shipriot_alt")
+				spSetUnitDefIcon(UnitDefNames["shipskirm"].id, "shipskirm_alt")
+				spSetUnitDefIcon(UnitDefNames["shipassault"].id, "shipassault_alt")
+				spSetUnitDefIcon(UnitDefNames["shiparty"].id, "shiparty_alt")
+				spSetUnitDefIcon(UnitDefNames["shipaa"].id, "shipaa_alt")
 				if options.coniconchassis.value then
-					Spring.SetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder_alt")
+					spSetUnitDefIcon(UnitDefNames["shipcon"].id, "shipbuilder_alt")
 				end
 			end
-			UpdateUnitsIcon()
-			if WG.UnitDefIconsChanged then
-				WG.UnitDefIconsChanged()
-			end
+			UpdateLiveUnitsIcon()
 		end,
 	},
 }
