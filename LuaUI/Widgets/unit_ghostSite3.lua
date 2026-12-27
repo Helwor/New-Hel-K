@@ -1128,7 +1128,7 @@ function widget:Initialize()
 		oldWidget = true
 	end
 	Cam = WG.Cam
-	if not Cam and Cam.Units then
+	if not (Cam and Cam.Units) then
 		Echo(widget.GetInfo().name ..  ' requires api_view_changed.lua and api_unit_data.lua and api_unit_handler.lua to work.')
 		widgetHandler:Remove(widget)
 		return
