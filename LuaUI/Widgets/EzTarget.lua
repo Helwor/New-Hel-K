@@ -2675,7 +2675,7 @@ do --- EzTarget ---
 		local diag = diag
 		local farIconHax = IconsAsUI and Cam.relDist > 4000 -- ENGINE BUG in IconsAsUI, units in construction are not flagged as icon
 		local tracedType, traced = spTraceScreenRay(mx, my)
-		if tracedType ~= 'unit' then
+		if tracedType ~= 'unit' or not spValidUnitID(traced) then -- TRACED UNIT CAN STILL BE INVALID !
 			traced = false
 		end
 		local closeUnits = spGetUnitsInScreenRectangle(mx - rMax, my - rMax, mx + rMax, my + rMax)
