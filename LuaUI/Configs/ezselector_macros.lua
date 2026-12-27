@@ -1704,7 +1704,7 @@ return {
         add_last_acquired = true,
         defs = {},
         proximity = {
-            radius = 500, same_defs = true, defs = {}
+            radius = 1000, same_defs = true, defs = {}
         }, -- pickup the desired units around the target within the desired radius
 
         keys = {'TAB', 'doubleTap', '?spam'},
