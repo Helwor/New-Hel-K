@@ -1531,7 +1531,10 @@ local function RealizeCall(call, selecting, acquired, lastSel, success)
 			if unit then
 				local marked = unit.marked or {}
 				for k, v in pairs(call.mark_unit) do
-					marked[k] = type(v) == 'function' and v(id, unit, now) or v
+					if type(v) == 'function' then
+						v = v(id, unit, now)
+					end
+					marked[k] = v
 				end
 				unit.marked = marked
 			end
@@ -1558,13 +1561,14 @@ local function RealizeCall(call, selecting, acquired, lastSel, success)
 				if unit then
 					local marked = unit.marked
 					if marked and marked.no_select then
-						if marked.no_select > time then
+						local no_select_timeout = tonumber(marked.no_select)
+						if no_select_timeout and no_select_timeout > time then
 							toRemove[id] = true
 							n = n + 1
-				 		else
-				 			marked.no_select = nil
-				 		end
-				 	end
+						else
+							marked.no_select = nil
+						end
+					end
 				end
 			end
 			if acquired.n ~= n then
