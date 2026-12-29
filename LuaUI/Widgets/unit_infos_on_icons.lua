@@ -1082,7 +1082,7 @@ local function ApplyColor(id, defID, blink, statusColor, healthColor)
 		return
 	end
 
-	local _,gy,_,x,y,z = unit:GetPos(0, true)
+	local _,gy,_,x,y,z = unit:GetPos(0)
 	if not x then
 		return
 	end
