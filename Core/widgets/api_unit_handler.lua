@@ -490,15 +490,15 @@ local function GetPos(self, threshold, force) -- method of unit to get its posit
 				-- Echo('IS IN RADAR?', Spring.IsUnitInRadar(self.id, Spring.GetMyAllyTeamID())) -- IsUnitInRadar is broken
 				Echo('Created since', NOW - self.created)
 				Echo('DESTROYED IN THE PAST?',DESTROYED[self.id] and currentFrame - DESTROYED[self.id])
-				f.Page(self--[[,{all = true, content = true}--]])
+				f.Page(self, {all = true})
 				Dump(self.id, 'No pos')
 				-- Echo('TRACE BACK')
 				-- Echo(debug.traceback())
-
+				Echo(debug.traceback())
 				DEBUGGED[self.id] = currentFrame
 				DEBUG_DETECT = true
-				WAIT = currentFrame + 20
-				Throw('')
+				-- WAIT = currentFrame + 20
+				-- Throw('')
 			end
 			-- error(   )
 		else
