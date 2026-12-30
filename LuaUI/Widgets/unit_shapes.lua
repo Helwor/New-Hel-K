@@ -147,7 +147,7 @@ local midsize     = 1.5
 local outersize       = 1.8 -- outer fade size compared to circle scale (1 = no outer fade)
 local scalefaktor     = 2.9
 local rectangleFactor = 2.7
-local CAlpha          = 0.89 -- min alpha
+local CAlpha          = 0.89 
 
 local hoverScaleDuration = 0.05
 local hoverScaleStart    = 0.95
@@ -185,6 +185,7 @@ local hoveredUnit         = {}
 local hasVisibleAllySelections = false
 local forceUpdate = false
 local selectionHasChanged = false
+local newMethod = true
 
 -- Speedups to avoid tiny table spam
 local unitStartTimeMap  = {}
@@ -193,6 +194,10 @@ local unitStartScaleMap = {}
 local unitEndScaleMap   = {}
 local unitScaleMap      = {}
 local unitDefIDMap      = {}
+
+local unitParams        = {} -- shortcut to current unit params
+
+
 local EMPTY_TABLE       = {}
 ------------------------------------------------------------------------------------
 ------------------------------------------------------------------------------------
@@ -201,7 +206,7 @@ local lastCamX, lastCamY, lastCamZ
 local lastGameFrame = 0
 local Cam, Visibles, NewView, isSpectating, fullSelect, _
 local teams, teamColors, myTeamID = {}, {}
-local lastDrawView, newDrawView, globalDraw, globalDraw2 = -1
+local lastDrawView, newDrawView, globalDraw = -1
 local selMap, checkForSelBox = {}, false
 local Units
 local allySelUnits
@@ -220,7 +225,7 @@ local cheap = true
 ------------------------------------------------------------------------------------
 ------------------------------------------------------------------------------------
 options_path = 'Settings/Interface/Selection/Selection Shapes'
-options_order = {'allyselectionlevel', 'showallyplayercolours', 'showhover', 'showinselectionbox', 'animatehover', 'animateselectionbox', 'wantHoverInner'}
+options_order = {'allyselectionlevel', 'showallyplayercolours', 'showhover', 'showinselectionbox', 'animatehover', 'animateselectionbox', 'wantHoverInner', 'newMethod'}
 options = {
 	allyselectionlevel = {
 		name = 'Show Ally Selections',
@@ -283,11 +288,23 @@ options = {
 		name = 'Interior shape for hovered',
 		desc = '',
 		type = 'bool',
-		value = true,
+		value = wantHoverInner,
 		advanced = true,
 		noHotkey = true,
 		OnChange = function(self)
 			wantHoverInner = self.value
+		end,
+		path = 'Hel-K/' .. widget.GetInfo().name,
+	},
+	newMethod = {
+		name = 'New cheaper method',
+		desc = '',
+		type = 'bool',
+		value = newMethod,
+		advanced = true,
+		noHotkey = true,
+		OnChange = function(self)
+			newMethod = self.value
 		end,
 		path = 'Hel-K/' .. widget.GetInfo().name,
 	}
@@ -508,6 +525,7 @@ end
 --------------------------------------------------------------------------------
 
 -- Creating polygons:
+
 local function CreateDisplayLists(callbackShape)
 	local displayLists = {}
 
@@ -515,16 +533,29 @@ local function CreateDisplayLists(callbackShape)
 
 	displayLists.outermask = callbackShape.hollow(CAlphaColor, outersize, midsize) 
 	displayLists.hover_inner_mask = callbackShape.hollow(CAlphaColor, innersize, midsize) 
-	displayLists.hover = callbackShape.hollow(teal, outersize, midsize)
+	displayLists.hover_inner = {
+		[teal] = callbackShape.hollow(teal, midsize/2, midsize),
+		[yellow] = callbackShape.hollow(yellow, midsize/2, midsize),
+		[red] = callbackShape.hollow(red, midsize/2, midsize),
+	}
 
 	-- displayLists.invertedSelect = callbackShape.hollow(colorout, selColor, outersize, midsize)
-	displayLists.inner = callbackShape.hollow(nil,innersize, midsize)
+	-- displayLists.inner = callbackShape.plain(nil,midsize)
+	displayLists.inner = callbackShape.plain(nil,midsize)
 
 	displayLists.inner_plain_mask = callbackShape.plain(nil, midsize)
 	displayLists.outer = callbackShape.hollow(nil,outersize, midsize)
 	-- displayLists.kill = callbackShape.plain(nil, outersize)
 	-- displayLists.shape = callbackShape.hollow(zeroColor, CAlphaColor, innersize, midsize)
-	
+
+	displayLists[teal] = callbackShape.no_mask(teal, midsize, outersize)
+	displayLists[yellow] = callbackShape.no_mask(yellow, midsize, outersize)
+	displayLists[red] = callbackShape.no_mask(red, midsize, outersize)
+	displayLists[rgba] = callbackShape.no_mask(rgba, midsize, outersize)
+	for _, color in pairs(teamColors) do
+		displayLists[color] = callbackShape.no_mask(color, midsize, outersize)
+	end
+
 	return displayLists
 end
 local function CreateCircleLists()
@@ -535,7 +566,7 @@ local function CreateCircleLists()
 		if color then
 			-- colorout = {unpack(color)}
 			-- colorout[4] = colorout[4] > 0.5 and 0 or 1
-			colorout = {   1,   1,   1,   0 }
+			colorout = {color[1], color[2], color[3], 0}
 		end
 		return glCreateList(function()
 			glBeginEnd(GL.QUAD_STRIP, function()
@@ -570,12 +601,38 @@ local function CreateCircleLists()
 			end)
 		end)
 	end
+
+	function callbackShape.no_mask(color, innerR, outerR, maxA, steps)
+	local r, g, b = color[1], color[2], color[3]
+	maxA = maxA or CAlpha
+	steps = steps or 4
+		return glCreateList(function()
+			local radstep = (2.0 * math_pi) / circleDivs
+			for k = 1, steps do
+				local t0, t1 = (k - 1) / steps, k / steps
+				local r0 = innerR + (outerR - innerR) * t0
+				local r1 = innerR + (outerR - innerR) * t1
+				local a0 = (1 - maxA * t0) ^ 2
+				local a1 = (1 - maxA * t1) ^ 2
+				glBeginEnd(GL.QUAD_STRIP, function()
+					for i = 0, circleDivs do
+						local ang = i * radstep
+						local s, c = math_sin(ang), math_cos(ang)
+						glColor(r, g, b, a0)
+						glVertex(s * r0, 0, c * r0)
+						glColor(r, g, b, a1)
+						glVertex(s * r1, 0, c * r1)
+					end
+				end)
+			end
+		end)
+	end
 	
 	shapes.circle = CreateDisplayLists(callbackShape)
 end
 
-local function CreatePolygonCallback(points, immediate)
-	immediate = immediate or GL_POLYGON
+local function CreatePolygonCallback(points, shape_type)
+	shape_type = shape_type or GL_POLYGON
 	local callbackShape = {}
 	
 	function callbackShape.hollow(color, innersize, outersize)
@@ -592,7 +649,7 @@ local function CreatePolygonCallback(points, immediate)
 		if color then
 			-- colorout = {unpack(color)}
 			-- colorout[4] = colorout[4] > 0.5 and minAlpha or maxAlpha
-			colorout = {   1,   1,   1,   0 }
+			colorout = {color[1], color[2], color[3], 0}
 
 		end
 
@@ -626,7 +683,7 @@ local function CreatePolygonCallback(points, immediate)
 	
 	function callbackShape.plain(color, size)
 		return glCreateList(function()
-			glBeginEnd(immediate, function()
+			glBeginEnd(shape_type, function()
 				if (color) then
 					glColor(color)
 				end
@@ -635,6 +692,39 @@ local function CreatePolygonCallback(points, immediate)
 					glVertex(size*p[1], 0, size*p[2])
 				end
 			end)
+		end)
+	end
+
+	function callbackShape.no_mask(color, innerR, outerR, maxA, steps)
+		local r, g, b = color[1], color[2], color[3]
+		maxA = maxA or CAlpha
+		steps = steps or 4
+		local n = #points
+		local diff = innerR - outerR
+		local inner, outer = {}, {}
+		for i = 1, n do
+			local x, z = points[i][1] * innerR, points[i][2] * innerR
+			inner[i] = {x, z}
+			-- same offset as hollow(), which scales by the coordinate itself (xs = x)
+			outer[i] = {x - diff * x, z - diff * z}
+		end
+		return glCreateList(function()
+			for k = 1, steps do
+				local t0, t1 = (k - 1) / steps, k / steps
+				local a0 = (1 - maxA * t0) ^ 2
+				local a1 = (1 - maxA * t1) ^ 2
+				glBeginEnd(GL.QUAD_STRIP, function()
+					for i = 1, n + 1 do
+						local j = (i - 1) % n + 1 -- wraps around to close the polygon
+						local ix, iz = inner[j][1], inner[j][2]
+						local dx, dz = outer[j][1] - ix, outer[j][2] - iz
+						glColor(r, g, b, a0)
+						glVertex(ix + dx * t0, 0, iz + dz * t0)
+						glColor(r, g, b, a1)
+						glVertex(ix + dx * t1, 0, iz + dz * t1)
+					end
+				end)
+			end
 		end)
 	end
 	
@@ -665,8 +755,14 @@ local function CreateTriangleLists()
 end
 
 local function DestroyShape(shape)
-	for k, list in pairs(shape) do
-		glDeleteList(list)
+	for k, list_or_sub in pairs(shape) do
+		if type(list_or_sub) == 'table' then
+			for k, list in pairs(list_or_sub) do
+				glDeleteList(list)
+			end
+		else
+			glDeleteList(list_or_sub)
+		end
 	end
 
 end
@@ -722,6 +818,12 @@ function widget:Initialize()
 	NewView = WG.NewView
 
 	widget:PlayerChanged()
+	teams = Spring.GetTeamList()
+	for i = 1, #teams do
+		local team = teams[i]
+		local r,g,b = Spring.GetTeamColor(team)
+		teamColors[team] = {r, g, b, 1}
+	end
 	if not WG.allySelUnits then
 		WG.allySelUnits = {}
 	end
@@ -731,6 +833,7 @@ function widget:Initialize()
         Init()
         widgetHandler:RemoveCallIn('GameFrame')
 	end
+
 	SetupCommandColors(false)
 	widget:CommandsChanged()
 end
@@ -739,7 +842,7 @@ function widget:Shutdown()
 	SetupCommandColors(true)
 
 	if globalDraw then glDeleteList(globalDraw) end
-	if globalDraw2 then glDeleteList(globalDraw2) end
+
 	for _, shape in pairs(shapes) do
 		DestroyShape(shape)
 	end
@@ -804,6 +907,28 @@ local function UpdateUnitListRotation(unitList)
 		degrot[unitID] = rot
 	end
 end
+
+local function UpdateUnitParams(list)
+	for i = 1, #list do
+		local unitID = list[i]
+		local unit = Units[unitID]
+		local udid = unitDefIDMap[unitID] or (unit and unit.defID) or spGetUnitDefID(unitID)
+		local conf = udid and unitConf[udid]
+		if conf then
+			local p = unitParams[unitID]
+			if not p then
+				p = {}
+				unitParams[unitID] = p
+			end
+			local scale = unitScaleMap[unitID] or 1
+			p.shape = conf.shape
+			p.xscale = conf.xscale * scale
+			p.zscale = conf.zscale * scale
+			p.degrot = degrot[unitID]
+		end
+	end
+end
+
 local function HasToDraw()
 	if not (visibleSelected[1] or hoveredUnit[1] or visibleBoxed[1]) and not hasVisibleAllySelections then
 		return
@@ -813,6 +938,7 @@ local function HasToDraw()
 	end
 	return true
 end
+
 function widget:Update(dt)
 	if preGame then
 		return
@@ -835,9 +961,10 @@ function widget:Update(dt)
 	if visibleBoxed[1] then
 		cursorIsOn = "self"
 	end
+
 	
 	UpdateUnitListRotation(visibleSelected)
-	-- local teams = Spring.GetTeamList()
+
 	if isSpectating and options.showallyplayercolours.value then
 		for i=1, #teams do
 			local team = teams[i]
@@ -856,15 +983,39 @@ function widget:Update(dt)
 	UpdateUnitListScale(visibleSelected)
 	UpdateUnitListScale(hoveredUnit)
 	UpdateUnitListScale(visibleBoxed)
+
+	UpdateUnitParams(visibleSelected)
+	UpdateUnitParams(visibleBoxed)
+	UpdateUnitParams(hoveredUnit)
+	for _, teamList in pairs(visibleAllySelUnits) do
+		UpdateUnitParams(teamList)
+	end
+	
 end
 
-local function DrawUnitShapes(unitList, color, stencil)
+local function DrawUnitShapes(unitList, color, stencil, wantInner)
 	if not unitList[1] then
 		return
 	end
 	local len = #unitList
-	
-	glColorMask(false,false,false,true)
+
+	if wantInner then
+		glBlending(true)
+		glBlendFunc(GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA)
+		for i = 1, len do
+			local unitID = unitList[i]
+			local unit = unitParams[unitID]
+			if unit then
+				local degrot = unit.degrot
+				glDrawListAtUnit(unitID, unit.shape.hover_inner[color], false, unit.xscale, 1.0, unit.zscale, degrot, 0, degrot, 0)
+			end
+		end
+		return
+	end
+
+
+	glColorMask(false, false, false, not newMethod)
+
 	if stencil then
 		glClear(GL_STENCIL_BUFFER_BIT, 0)
 		glStencilTest(true)
@@ -872,53 +1023,81 @@ local function DrawUnitShapes(unitList, color, stencil)
 		glStencilOp(GL.KEEP, GL.INCR, GL.INCR)
 		for i = 1, len do
 			local unitID = unitList[i]
-			local udid = unitDefIDMap[unitID] or spGetUnitDefID(unitID)
-			local unit = unitConf[udid]
-			local scale = unitScaleMap[unitID] or 1
-
+			local unit = unitParams[unitID]
 			if unit then
-				glDrawListAtUnit(unitID, unit.shape.inner_plain_mask, false, unit.xscale * scale, 1.0, unit.zscale * scale, degrot[unitID], 0, degrot[unitID], 0)
+				local degrot = unit.degrot
+				glDrawListAtUnit(unitID, unit.shape.inner_plain_mask, false, unit.xscale, 1.0, unit.zscale, degrot, 0, degrot, 0)
 			end
 		end
 		glStencilOp(GL.KEEP, GL.KEEP, GL.KEEP)
 	end
 
 	glBlending(true)
-	glBlendFunc(GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA)
-	for i = 1, len do
-		local unitID = unitList[i]
-		local udid = unitDefIDMap[unitID] or spGetUnitDefID(unitID)
-		local unit = unitConf[udid]
-		local scale = unitScaleMap[unitID] or 1
 
-		if unit then
-			glDrawListAtUnit(unitID, unit.shape.outermask, false, unit.xscale * scale, 1.0, unit.zscale * scale, degrot[unitID], 0, degrot[unitID], 0)
+
+	if newMethod then
+
+		glColorMask(true,true,true,true)
+		glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+		for i = 1, len do
+			local unitID = unitList[i]
+			local unit = unitParams[unitID]
+			if unit then
+				local degrot = unit.degrot
+				glDrawListAtUnit(unitID, unit.shape[color], false, unit.xscale, 1.0, unit.zscale, degrot, 0, degrot, 0)
+			end
+		end
+
+	else
+
+		glBlendFunc(GL_ONE, GL_ONE) -- overwrite alpha in draw buffer (decal case)
+		for i = 1, len do
+			local unitID = unitList[i]
+			local unit = unitParams[unitID]
+			if unit then
+				local degrot = unit.degrot
+				glDrawListAtUnit(unitID, unit.shape.outer, false, unit.xscale, 1.0, unit.zscale, degrot, 0, degrot, 0)
+			end
+		end
+
+		glBlendFunc(GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA)
+		for i = 1, len do
+			local unitID = unitList[i]
+			local unit = unitParams[unitID]
+			if unit then
+				local degrot = unit.degrot
+				glDrawListAtUnit(unitID, unit.shape.outermask, false, unit.xscale, 1.0, unit.zscale, degrot, 0, degrot, 0)
+			end
+
+		end
+
+		glColor(color)
+		glColorMask(true,true,true,true)
+		glBlendFuncSeparate(GL_ONE_MINUS_DST_ALPHA, GL_DST_ALPHA, GL_ONE, GL_ONE)
+		for i = 1, len do
+			local unitID = unitList[i]
+			local unit = unitParams[unitID]
+			if unit then
+				local degrot = unit.degrot
+				glDrawListAtUnit(unitID, unit.shape.outer, false, unit.xscale, 1.0, unit.zscale, degrot, 0, degrot, 0)
+			end
 		end
 	end
-	glColor(color)
-	glColorMask(true,true,true,true)
-	-- glBlending(true)
-	glBlendFuncSeparate(GL_ONE_MINUS_DST_ALPHA, GL_DST_ALPHA, GL_ONE, GL_ONE)
 
-	for i = 1, len do
-		local unitID = unitList[i]
-		local udid = unitDefIDMap[unitID] or spGetUnitDefID(unitID)
-		local unit = unitConf[udid]
-		local scale = unitScaleMap[unitID] or 1
-
-		if unit then
-			glDrawListAtUnit(unitID, unit.shape.outer, false, unit.xscale * scale, 1.0, unit.zscale * scale, degrot[unitID], 0, degrot[unitID], 0)
-		end
-	end
-	glBlending(false)
 	if stencil then
 		glClear(GL_STENCIL_BUFFER_BIT, 0)
 		glStencilTest(false)
 	end
+
+
+	glBlending(false)
 end
 
 local function DrawAllShapes()
-	hoverColor = cursorIsOn == "enemy" and red or (cursorIsOn == "ally" and yellow or teal)
+	local hoverColor = 
+		cursorIsOn == "enemy" and red
+		or cursorIsOn == "ally" and yellow
+		or hoverColor
 	-- local exception = {}
 	-- for i,id in ipairs(visibleBoxed) do
 	--  exception[id] = true
@@ -940,11 +1119,13 @@ local function DrawAllShapes()
 			DrawUnitShapes(visibleAllySelUnits[1], yellow, true)
 		end
 	end
-
 	DrawUnitShapes(visibleBoxed, hoverColor, true)
 	DrawUnitShapes(hoveredUnit, hoverColor, false, wantHoverInner)
 	gl.PopAttrib()
 end
+
+local statN, statCreate = 0, 0
+
 local function Draw()
 	if timePassed == 0 then
 		if globalDraw then
@@ -954,7 +1135,14 @@ local function Draw()
 		if not HasToDraw() then
 			return
 		end
+		-- local t0 = spGetTimer()
 		globalDraw = glCreateList(DrawAllShapes)
+		-- statCreate = statCreate + spDiffTimers(spGetTimer(), t0)
+		-- statN = statN + 1
+		-- if statN == 60 then
+		-- 	Echo(string.format("list rebuild: %.3f ms avg", statCreate / statN * 1000))
+		-- 	statN, statCreate = 0, 0
+		-- end
 	end
 	if not globalDraw then
 		return
@@ -988,6 +1176,10 @@ function widget:GameFrame(f)
 	end
 end
 
+function widget:UnitDestroyed()
+	unitParams[unitID] = nil
+end
+
 
 -- function widget:DrawWorld()
 --  if not globalDraw then
@@ -1014,13 +1206,9 @@ end
 function widget:PlayerChanged()
 	myTeamID = spGetMyTeamID()
 	isSpectating, _, fullSelect = spGetSpectatingState()
-	teams = Spring.GetTeamList()
-	for i = 1, #teams do
-		local team = teams[i]
-		local r,g,b = Spring.GetTeamColor(team)
-		teamColors[team] = {r, g, b, 1}
-	end
 end
+
+f.DebugWidget(widget)
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
