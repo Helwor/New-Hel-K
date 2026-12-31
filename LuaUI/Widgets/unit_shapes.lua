@@ -1176,7 +1176,7 @@ function widget:GameFrame(f)
 	end
 end
 
-function widget:UnitDestroyed()
+function widget:UnitDestroyed(unitID)
 	unitParams[unitID] = nil
 end
 
