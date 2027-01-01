@@ -31,6 +31,7 @@ local needRedraw = false
 local inGPU = {}
 local AddStaticRangeGL4
 local RemoveStaticRangeGL4
+local initialized = false
 local helk_path = 'Hel-K/' .. widget:GetInfo().name
 
 
@@ -329,6 +330,8 @@ options.use_shader = {
 		RemoveStaticRangeGL4 = WG.RemoveStaticRangeGL4
 		ballistic_shader = AddStaticRangeGL4 and self.value
 		makeLists = not ballistic_shader
+		Echo("AddStaticRangeGL4:", AddStaticRangeGL4, "ballistic_shader:", ballistic_shader)
+
 		needRedraw = 0
 		if not ballistic_shader then
 			if AddStaticRangeGL4 then
@@ -614,124 +617,6 @@ local function Relist()
 		end
 	end
 end
-local time = 0
-function widget:Update(dt)
-	time = time + dt
-	if needRedraw then
-		needRedraw = needRedraw - dt
-		if needRedraw < 0 then
-			if not ballistic_shader then
-				if makeLists then
-					Relist()
-					makeLists = false
-				end
-				if defenseRangeDrawList then
-					glDeleteList(defenseRangeDrawList)
-					defenseRangeDrawList = nil
-				end
-				defenseRangeDrawList = glCreateList(RedrawDrawRanges)
-			else
-				RedrawDrawRanges(true)
-			end
-			needRedraw = false
-		end
-	end
-end
-
-local function DoFullUnitReload()
-	for unitID,def in pairs(defences) do
-		RemoveUnit(unitID)
-	end
-	local myAllyTeam = Spring.GetMyAllyTeamID()
-	local units = Spring.GetAllUnits()
-	for i = 1, #units do
-		local unitID = units[i]
-		local unitAllyTeam = Spring.GetUnitAllyTeam(unitID)
-		UnitDetected(unitID, Spring.GetUnitDefID(unitID), unitAllyTeam == myAllyTeam, true)
-	end
-end
-
-function widget:GameFrame(n)
-	if countDraw > 0 then -- in case ground has moved
-		local def
-		relistID, def = next(defences, relistID)
-		while def and not def.drawList do relistID, def = next(defences, relistID) end
-		if def then
-			glDeleteList(def.drawList)
-			def.drawList = glCreateList(CreateDrawList, unitConfig[def.unitDefID], def.inBuild, def.x, def.y, def.z)
-		end
-	end
-	if (n % 30) ~= 0 then
-		return
-	end
-
-	for unitID in pairs(defNeedingBuildingChecks) do
-		local unitDefID = spGetUnitDefID(unitID)
-		if unitDefID then
-			UnitDetected(unitID, unitDefID, false)
-		end
-	end
-
-	for unitID in pairs(defNeedingLosChecks) do -- TODO: rarely updated but constantly iterated, consider IndexableArray
-		if not spGetUnitDefID(unitID) then
-			local def = defences[unitID]
-			local _, inLos = spGetPositionLosState(def.x, def.y, def.z)
-			if inLos then
-				RemoveUnit(unitID)
-				needRedraw = needRedraw or REDRAW_TIME
-			end
-		end
-	end
-end
-
-local myTeam = Spring.GetMyTeamID()
-local fullView = false
-function widget:PlayerChanged(playerID)
-	if myPlayerID ~= playerID then
-		return
-	end
-
-	local newMyTeam = Spring.GetMyTeamID()
-	local newSpectating, newFullView = Spring.GetSpectatingState()
-	-- we can avoid a lot of expensive recalulation if we're only moving from spectating one team under fullview to another
-	if fullView ~= newFullView or (not fullView and myTeam ~= newMyTeam) then
-		if fullView then
-			widgetHandler:RemoveCallIn('GameFrame')
-			-- we now know everything, but callins for entering radar/los won't trigger in this transition.
-		else
-			widgetHandler:UpdateCallIn('GameFrame')
-			-- we don't know everything anymore, and callins for leaving radar/los won't trigger in this transition.
-		end
-		-- callins for units entering radar/los won't trigger during team/spectator change
-		-- so we could miss incomplete or completed units suddenly appearing in los,
-		-- or fail to mark units suddenly leaving los/radar for loschecks.
-		DoFullUnitReload()
-		fullView = newFullView
-	end
-	myTeam = newMyTeam
-	if spectating ~= newSpectating then
-		spectating = newSpectating
-		needRedraw = needRedraw or REDRAW_TIME
-	end
-end
-
-function widget:DrawWorldPreUnit()
-	if spIsGUIHidden() then
-		return
-	end
-	gl.DepthTest(false)
-	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
-	local calllist = false
-	if not ballistic_shader then
-		if defenseRangeDrawList then
-			glCallList(defenseRangeDrawList)
-			calllist = true
-		end
-	end
-	gl.DepthTest(true)
-	glColor(1, 1, 1, 1)
-	glLineWidth(1.0)
-end
 
 local function SetupChiliStuff()
 	local Chili = WG.Chili
@@ -834,6 +719,141 @@ local function SetupChiliStuff()
 	end
 end
 
+local function DoFullUnitReload()
+	for unitID,def in pairs(defences) do
+		RemoveUnit(unitID)
+	end
+	local myAllyTeam = Spring.GetMyAllyTeamID()
+	local units = Spring.GetAllUnits()
+	for i = 1, #units do
+		local unitID = units[i]
+		local unitAllyTeam = Spring.GetUnitAllyTeam(unitID)
+		UnitDetected(unitID, Spring.GetUnitDefID(unitID), unitAllyTeam == myAllyTeam, true)
+	end
+end
+
+
+local function Init()
+	widget:PlayerChanged(Spring.GetMyPlayerID())
+	SetupChiliStuff()
+
+	RedoUnitList()
+
+	DoFullUnitReload()
+	initialized = true
+end
+
+
+
+local time = 0
+function widget:Update(dt)
+	if not initialized then
+		Init()
+	end
+	time = time + dt
+	if needRedraw then
+		needRedraw = needRedraw - dt
+		if needRedraw < 0 then
+			if not ballistic_shader then
+				if makeLists then
+					Relist()
+					makeLists = false
+				end
+				if defenseRangeDrawList then
+					glDeleteList(defenseRangeDrawList)
+					defenseRangeDrawList = nil
+				end
+				defenseRangeDrawList = glCreateList(RedrawDrawRanges)
+			else
+				RedrawDrawRanges(true)
+			end
+			needRedraw = false
+		end
+	end
+end
+
+function widget:GameFrame(n)
+	if countDraw > 0 then -- in case ground has moved
+		local def
+		relistID, def = next(defences, relistID)
+		while def and not def.drawList do relistID, def = next(defences, relistID) end
+		if def then
+			glDeleteList(def.drawList)
+			def.drawList = glCreateList(CreateDrawList, unitConfig[def.unitDefID], def.inBuild, def.x, def.y, def.z)
+		end
+	end
+	if (n % 30) ~= 0 then
+		return
+	end
+
+	for unitID in pairs(defNeedingBuildingChecks) do
+		local unitDefID = spGetUnitDefID(unitID)
+		if unitDefID then
+			UnitDetected(unitID, unitDefID, false)
+		end
+	end
+
+	for unitID in pairs(defNeedingLosChecks) do -- TODO: rarely updated but constantly iterated, consider IndexableArray
+		if not spGetUnitDefID(unitID) then
+			local def = defences[unitID]
+			local _, inLos = spGetPositionLosState(def.x, def.y, def.z)
+			if inLos then
+				RemoveUnit(unitID)
+				needRedraw = needRedraw or REDRAW_TIME
+			end
+		end
+	end
+end
+
+local myTeam = Spring.GetMyTeamID()
+local fullView = false
+function widget:PlayerChanged(playerID)
+	if myPlayerID ~= playerID then
+		return
+	end
+
+	local newMyTeam = Spring.GetMyTeamID()
+	local newSpectating, newFullView = Spring.GetSpectatingState()
+	-- we can avoid a lot of expensive recalulation if we're only moving from spectating one team under fullview to another
+	if fullView ~= newFullView or (not fullView and myTeam ~= newMyTeam) then
+		if fullView then
+			widgetHandler:RemoveCallIn('GameFrame')
+			-- we now know everything, but callins for entering radar/los won't trigger in this transition.
+		else
+			widgetHandler:UpdateCallIn('GameFrame')
+			-- we don't know everything anymore, and callins for leaving radar/los won't trigger in this transition.
+		end
+		-- callins for units entering radar/los won't trigger during team/spectator change
+		-- so we could miss incomplete or completed units suddenly appearing in los,
+		-- or fail to mark units suddenly leaving los/radar for loschecks.
+		DoFullUnitReload()
+		fullView = newFullView
+	end
+	myTeam = newMyTeam
+	if spectating ~= newSpectating then
+		spectating = newSpectating
+		needRedraw = needRedraw or REDRAW_TIME
+	end
+end
+
+function widget:DrawWorldPreUnit()
+	if spIsGUIHidden() then
+		return
+	end
+	gl.DepthTest(false)
+	gl.Blending(GL.SRC_ALPHA, GL.ONE_MINUS_SRC_ALPHA)
+	local calllist = false
+	if not ballistic_shader then
+		if defenseRangeDrawList then
+			-- glCallList(defenseRangeDrawList)
+			calllist = true
+		end
+	end
+	gl.DepthTest(true)
+	glColor(1, 1, 1, 1)
+	glLineWidth(1.0)
+end
+
 function WidgetInitNotify(w, name, loading)
 	if name:find('Range') then
 		local _AddStaticRangeGL4 = WG.AddStaticRangeGL4
@@ -844,17 +864,6 @@ function WidgetInitNotify(w, name, loading)
 end
 
 WidgetRemoveNotify = WidgetInitNotify
-
-
-
-function widget:Initialize()
-	widget:PlayerChanged(Spring.GetMyPlayerID())
-	SetupChiliStuff()
-
-	RedoUnitList()
-
-	DoFullUnitReload()
-end
 
 function widget:Shutdown()
 	for unitID,def in pairs(defences) do
@@ -874,7 +883,9 @@ function widget:Shutdown()
 	if defenseRangeDrawList then
 		glDeleteList(defenseRangeDrawList)
 	end
-	global_command_button:SetVisibility(false)
+	if global_command_button then
+		global_command_button:SetVisibility(false)
+	end
 end
 
 f.DebugWidget(widget)
