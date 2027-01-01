@@ -1690,7 +1690,7 @@ return {
         -- , pref_use_prev = true
         selname = true, -- show the unit name as title of the macro
         on_press = true,
-        previous_time = 0.5,
+        previous_time = 1.0,
         hasStructure = true,
         force = true, -- force the hotkey
     }, 
@@ -2067,7 +2067,7 @@ return {
         keys = {'?SPACE', 'N_1', 'doubleTap', '?spam'},
         -- defs = {class = 'raider'},
         -- prefer = {name = {'jumpscout', 'spiderscout', 'shieldscout', 'gunshipemp', --[['gunshipemp', 'vehraid', 'vehscout'--]]}},
-        defs = {name = {'jumpscout', 'spiderscout', 'shieldscout', 'gunshipemp', 'vehscout', 'tankraid', 'shipscout'}},
+        defs = {name = {'jumpscout', 'spiderscout', 'shieldscout', 'gunshipemp', 'vehscout', 'tankraid', 'shipscout', 'amphraid'}},
         call_on_only_defs = {
             [ {name = {'vehscout', 'tankraid', 'gunshipemp', 'shipscout'}} ] = 'Scout < > Raider'
         },
