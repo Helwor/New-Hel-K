@@ -118,10 +118,10 @@ local function CalcBallisticCircle( x, y, z, range, wDef)
 			heightMod = 1
 		end
 	end
-
+	local aboveWater = y > 0
 	local divs, steps --  = 40, 49
-	divs = clamp(floor((range^0.5 * 2) / 30) * 30, 30, 200)
-	steps = clamp(modf(range^0.5 * 2), 20, 30)
+	divs = clamp(floor((range^0.5 * 4) / 30) * 30, 30, 200)
+	steps = clamp(modf(range^0.5 * 4), 20, 30)
 
 	local sins, coss = GetSinCosTables(divs)
 	for i = 1, divs do
@@ -135,7 +135,9 @@ local function CalcBallisticCircle( x, y, z, range, wDef)
 		-- local posx = x + sinR * rAdj
 		-- local posz = z + cosR * rAdj
 		local posy = spGetGroundHeight(posx, posz)
-
+		if aboveWater and posy < 0 then
+			posy = 0
+		end
 		local heightDiff = (posy - y) --/ 2.0 
 
 		-- rAdj = rAdj - heightDiff * slope
@@ -164,23 +166,19 @@ local function CalcBallisticCircle( x, y, z, range, wDef)
 			end
 			posx = clamp(x + sinR * rAdj, 0, mapSizeX)
 			posz = clamp(z + cosR * rAdj, 0, mapSizeZ)
-			-- posx = x + sinR * rAdj
-			-- posz = z + cosR * rAdj
+
 			local newY = spGetGroundHeight( posx, posz )
 			yDiff = abs( posy - newY )
+			if aboveWater and newY < 0 then
+				newY = 0
+			end
 			posy = newY
-			posy = max( posy, 0.0 )  --hack
-			heightDiff = ( posy - y )	
+
+			heightDiff = ( posy - y )
 			adjRadius = rangefunc(heightDiff * heightMod)
 		end
 
-		posx = clamp(x + sinR * rAdj, 0, mapSizeX)
-		posz = clamp(z + cosR * rAdj, 0, mapSizeZ)
-		-- posx = x + sinR * rAdj
-		-- posz = z + cosR * rAdj
-
-		posy = spGetGroundHeight( posx, posz ) + 5.0
-		posy = max( posy, 0.0 )   --hack
+		posy = posy + 5
 
 		rangeLineStrip[i] = { posx, posy, posz }
 	end

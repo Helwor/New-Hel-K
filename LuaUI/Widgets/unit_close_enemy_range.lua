@@ -436,6 +436,7 @@ local function ProcessEnemiesFromPoint(ux,uz, max_range)
 										thisEnemy.distReach = distReach
 										thisEnemy.weaponDef = conf['weaponDef' .. i]
 										thisEnemy.radius = radius
+										thisEnemy.static = conf.static
 									end
 									break
 								end
@@ -611,8 +612,8 @@ function widget:DrawWorldPreUnit()
 				if thisEnemy then
 					-- Echo("thisEnemy.id, thisEnemy[1], thisEnemy[2], thisEnemy[3], thisEnemy.radius, thisEnemy.weaponDef is ", thisEnemy.id, thisEnemy[1], thisEnemy[2], thisEnemy[3], thisEnemy.radius, thisEnemy.weaponDef)
 					if thisEnemy.id then
-						WG.RenderRangeGL4(thisEnemy.id, thisEnemy[1], thisEnemy[2], thisEnemy[3], thisEnemy.radius, thisEnemy.weaponDef, RANGE_COLOR, force_update)
-					else
+						WG.RenderRangeGL4(thisEnemy.id, thisEnemy[1], thisEnemy[2], thisEnemy[3], thisEnemy.radius, thisEnemy.weaponDef, thisEnemy.static, RANGE_COLOR, 1.2, force_update)
+					else 
 						-- Echo('no wDef', thisEnemy.id, thisEnemy[1], thisEnemy[2], thisEnemy[3], thisEnemy.radius, thisEnemy.weaponDef)
 					end
 
